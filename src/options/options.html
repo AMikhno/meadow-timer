@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meadow settings</title>
+    <link rel="icon" href="../icons/icon-32.png" />
+    <link rel="stylesheet" href="options.css" />
+    <script type="module" src="options.js"></script>
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <img src="../icons/icon-128.png" alt="" width="56" height="56" />
+        <div>
+          <h1>Meadow</h1>
+          <p>A calm visual timer. Start a session from the flower in the corner of any page.</p>
+        </div>
+      </header>
+
+      <section class="card" aria-labelledby="sites-title">
+        <h2 id="sites-title">Social media sites</h2>
+        <p class="lead">
+          While a session is running, flowers fold shut on these sites and a short chime plays once
+          when you arrive. Subdomains count too (m.youtube.com matches youtube.com).
+        </p>
+        <ul id="site-list" class="chips" aria-live="polite"></ul>
+        <form id="site-form" class="inline-form" novalidate>
+          <label for="site-input" class="visually-hidden">Site to add</label>
+          <input
+            id="site-input"
+            type="text"
+            placeholder="e.g. news.ycombinator.com"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="submit" class="primary">Add site</button>
+        </form>
+        <p id="site-error" class="error" role="alert" hidden></p>
+        <button id="site-defaults" type="button" class="text-button">
+          Restore the default list
+        </button>
+      </section>
+
+      <section class="card" aria-labelledby="sound-title">
+        <h2 id="sound-title">Sound</h2>
+        <p class="lead">A soft mallet chime at the end of a session, generated in code.</p>
+        <div class="field">
+          <label for="volume">Volume</label>
+          <input id="volume" type="range" min="0" max="100" step="1" />
+          <output id="volume-value" for="volume"></output>
+        </div>
+        <label class="switch">
+          <input id="muted" type="checkbox" />
+          <span>Mute all sounds</span>
+        </label>
+        <div class="buttons">
+          <button id="test-end" type="button" class="secondary">Play end chime</button>
+          <button id="test-site" type="button" class="secondary">Play site chime</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="dark-title">
+        <h2 id="dark-title">Page colours</h2>
+        <p class="lead">
+          Sites you switched to Dark from the panel. Remove one to show it in its original colours.
+        </p>
+        <ul id="dark-list" class="chips"></ul>
+        <p id="dark-empty" class="empty">No sites are set to Dark.</p>
+      </section>
+
+      <section class="card" aria-labelledby="test-title">
+        <h2 id="test-title">Try it quickly</h2>
+        <label class="switch">
+          <input id="debug" type="checkbox" />
+          <span>
+            Show a 2-minute test session in the panel. Petals fall every few seconds instead of
+            every minute.
+          </span>
+        </label>
+      </section>
+
+      <section class="card" aria-labelledby="data-title">
+        <h2 id="data-title">Your data</h2>
+        <p class="lead">
+          Everything stays on this device: your session, coins, settings and site list. Nothing is
+          collected or sent anywhere. Page addresses are only checked locally against your list.
+          <a
+            href="https://amikhno.github.io/meadow-timer/privacy.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Privacy policy</a
+          >
+        </p>
+        <button id="clear" type="button" class="danger">Clear all Meadow data…</button>
+        <p id="clear-done" class="note" role="status" hidden>All Meadow data was cleared.</p>
+      </section>
+
+      <footer>
+        <p>Meadow is a general productivity tool. It is not a medical device.</p>
+      </footer>
+    </main>
+  </body>
+</html>

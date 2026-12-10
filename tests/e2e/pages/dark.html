@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Docs — Configuration</title>
+    <!-- A stand-in dark website: neutral charcoal with a blue accent, never Meadow's purple or green. -->
+    <style>
+      body {
+        margin: 0;
+        font:
+          16px/1.65 system-ui,
+          sans-serif;
+        color: #d7dae0;
+        background: #1e1f22;
+      }
+      .top {
+        border-bottom: 1px solid #2f3136;
+        padding: 14px 40px;
+        font-weight: 700;
+        color: #f2f3f5;
+        display: flex;
+        gap: 24px;
+      }
+      .top span {
+        font-weight: 500;
+        color: #9aa0aa;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 40px 32px 120px;
+      }
+      h1 {
+        font-size: 32px;
+        margin: 0 0 12px;
+        color: #f2f3f5;
+      }
+      code,
+      pre {
+        font:
+          14px/1.6 ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+      }
+      pre {
+        background: #2b2d31;
+        border: 1px solid #383a40;
+        border-radius: 8px;
+        padding: 16px 20px;
+        color: #c9d1d9;
+      }
+      .key {
+        color: #6cb6ff;
+      }
+      .str {
+        color: #e0a679;
+      }
+      a {
+        color: #6cb6ff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="top">Northwind Docs <span>Guides</span><span>API</span><span>Changelog</span></div>
+    <main>
+      <h1>Configuration</h1>
+      <p>
+        Settings are read from <code>config.toml</code> at start-up. Every key is optional; anything
+        you leave out falls back to a sensible default.
+      </p>
+      <pre><span class="key">[server]</span>
+<span class="key">port</span> = 8080
+<span class="key">host</span> = <span class="str">"0.0.0.0"</span>
+
+<span class="key">[cache]</span>
+<span class="key">ttl_seconds</span> = 300</pre>
+      <p>See <a href="#">environment variables</a> to override values per deployment.</p>
+    </main>
+  </body>
+</html>

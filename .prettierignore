@@ -1,0 +1,8 @@
+dist
+dist-e2e
+release
+package-lock.json
+docs/mockup-source.html
+LICENSE
+docs/Brief.md
+docs/references
