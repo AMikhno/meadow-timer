@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Meadow timer stages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&amp;family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#555}a:hover{color:#222}
+</style>
+</helmet>
+<div style="width: 1280px; box-sizing: border-box; padding: 56px 60px 64px; background: #F3F1EC; font-family: Inter, system-ui, sans-serif; color: #1E1E1C; display: flex; flex-direction: column; gap: 36px">
+
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+<defs>
+<linearGradient id="gV" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#4E2290"></stop><stop offset="0.55" stop-color="#8C4FE0"></stop><stop offset="1" stop-color="#BE94F5"></stop></linearGradient>
+<linearGradient id="gP" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#6E2484"></stop><stop offset="0.55" stop-color="#B455C6"></stop><stop offset="1" stop-color="#E7A6E4"></stop></linearGradient>
+<linearGradient id="gW" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#5B2A9E"></stop><stop offset="0.5" stop-color="#A57AE8"></stop><stop offset="1" stop-color="#F1E8FC"></stop></linearGradient>
+<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.7"></stop><stop offset="0.45" stop-color="#fff" stop-opacity="1"></stop></linearGradient>
+<mask id="tips"><rect width="1160" height="40" fill="url(#fade)"></rect></mask>
+<symbol id="budV" viewBox="-6 -16 12 48"><path d="M0 2Q1 18 0 32" stroke="#2F7D3A" stroke-width="1.6" fill="none"></path><path d="M0 0C-4.5-3-4-10 0-15C4-10 4.5-3 0 0Z" fill="url(#gV)"></path></symbol>
+<symbol id="budP" viewBox="-6 -16 12 48"><path d="M0 2Q1 18 0 32" stroke="#2F7D3A" stroke-width="1.6" fill="none"></path><path d="M0 0C-4.5-3-4-10 0-15C4-10 4.5-3 0 0Z" fill="url(#gP)"></path></symbol>
+<symbol id="halfV" viewBox="-12 -22 24 54"><path d="M0 2Q1 18 0 32" stroke="#2F7D3A" stroke-width="1.6" fill="none"></path><path d="M0 0C-4-6-3-14 0-20C3-14 4-6 0 0Z" fill="url(#gV)" transform="rotate(-26)"></path><path d="M0 0C-4-6-3-14 0-20C3-14 4-6 0 0Z" fill="url(#gV)" transform="rotate(26)"></path><path d="M0 0C-4-6-3-14 0-20C3-14 4-6 0 0Z" fill="url(#gV)"></path></symbol>
+<symbol id="halfP" viewBox="-12 -22 24 54"><path d="M0 2Q1 18 0 32" stroke="#2F7D3A" stroke-width="1.6" fill="none"></path><path d="M0 0C-4-6-3-14 0-20C3-14 4-6 0 0Z" fill="url(#gP)" transform="rotate(-26)"></path><path d="M0 0C-4-6-3-14 0-20C3-14 4-6 0 0Z" fill="url(#gP)" transform="rotate(26)"></path><path d="M0 0C-4-6-3-14 0-20C3-14 4-6 0 0Z" fill="url(#gP)"></path></symbol>
+<g id="star6V"><path d="M0 0C-4.5-5-4-13 0-19C4-13 4.5-5 0 0Z" fill="url(#gV)"></path><path d="M0 0C-4.5-5-4-13 0-19C4-13 4.5-5 0 0Z" fill="url(#gV)" transform="rotate(60)"></path><path d="M0 0C-4.5-5-4-13 0-19C4-13 4.5-5 0 0Z" fill="url(#gV)" transform="rotate(120)"></path><path d="M0 0C-4.5-5-4-13 0-19C4-13 4.5-5 0 0Z" fill="url(#gV)" transform="rotate(180)"></path><path d="M0 0C-4.5-5-4-13 0-19C4-13 4.5-5 0 0Z" fill="url(#gV)" transform="rotate(240)"></path><path d="M0 0C-4.5-5-4-13 0-19C4-13 4.5-5 0 0Z" fill="url(#gV)" transform="rotate(300)"></path></g>
+<g id="star6P"><path d="M0 0C-4.5-5-4-13 0-19C4-13 4.5-5 0 0Z" fill="url(#gP)"></path><path d="M0 0C-4.5-5-4-13 0-19C4-13 4.5-5 0 0Z" fill="url(#gP)" transform="rotate(60)"></path><path d="M0 0C-4.5-5-4-13 0-19C4-13 4.5-5 0 0Z" fill="url(#gP)" transform="rotate(120)"></path><path d="M0 0C-4.5-5-4-13 0-19C4-13 4.5-5 0 0Z" fill="url(#gP)" transform="rotate(180)"></path><path d="M0 0C-4.5-5-4-13 0-19C4-13 4.5-5 0 0Z" fill="url(#gP)" transform="rotate(240)"></path><path d="M0 0C-4.5-5-4-13 0-19C4-13 4.5-5 0 0Z" fill="url(#gP)" transform="rotate(300)"></path></g>
+<g id="stamens"><path d="M0 0L5 -4M0 0L-5 -4M0 0L1 -6.5M0 0L-2.5 -6M0 0L3.5 -5.5" stroke="#D9B45A" stroke-width="0.6"></path><circle cx="5" cy="-4" r="0.9" fill="#E8C56B"></circle><circle cx="-5" cy="-4" r="0.9" fill="#E8C56B"></circle><circle cx="1" cy="-6.5" r="0.9" fill="#E8C56B"></circle><circle cx="-2.5" cy="-6" r="0.9" fill="#E8C56B"></circle><circle cx="3.5" cy="-5.5" r="0.9" fill="#E8C56B"></circle><circle r="1.6" fill="#3B1A5C"></circle></g>
+<symbol id="openV" viewBox="-20 -20 40 52"><path d="M0 2Q1 18 0 32" stroke="#2F7D3A" stroke-width="1.6" fill="none"></path><use href="#star6V"></use><use href="#stamens"></use></symbol>
+<symbol id="openP" viewBox="-20 -20 40 52"><path d="M0 2Q1 18 0 32" stroke="#2F7D3A" stroke-width="1.6" fill="none"></path><use href="#star6P"></use><use href="#stamens"></use></symbol>
+<linearGradient id="gL" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3A1378"></stop><stop offset="0.5" stop-color="#7A3BDF"></stop><stop offset="1" stop-color="#A97BF3"></stop></linearGradient>
+<linearGradient id="gL2" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#4A1C8E"></stop><stop offset="0.55" stop-color="#8E55EA"></stop><stop offset="1" stop-color="#C3A0F8"></stop></linearGradient>
+<g id="lilyO"><path d="M0 0C-8-5-9-16 0-26C9-16 8-5 0 0Z" fill="url(#gL)"></path><path d="M0-2Q0.6-13 0-24" stroke="#C9A8FB" stroke-opacity="0.55" stroke-width="0.7" fill="none"></path></g>
+<g id="lilyI"><path d="M0 0C-6.5-5-7.5-14 0-22C7.5-14 6.5-5 0 0Z" fill="url(#gL2)"></path><path d="M0-2Q-0.5-11 0-20" stroke="#D8BEFC" stroke-opacity="0.5" stroke-width="0.6" fill="none"></path></g>
+<symbol id="menuBloom" viewBox="-27 -27 54 54"><use href="#lilyI" transform="rotate(60)"></use><use href="#lilyI" transform="rotate(180)"></use><use href="#lilyI" transform="rotate(300)"></use><use href="#lilyO" transform="rotate(-4)"></use><use href="#lilyO" transform="rotate(118)"></use><use href="#lilyO" transform="rotate(242)"></use><g stroke="#4B1A6E" stroke-width="0.7" fill="none"><path d="M0 0Q-2-5-5-9"></path><path d="M0 0Q1-6 1-10"></path><path d="M0 0Q3-5 6-8"></path><path d="M0 0Q-4-2-8-4"></path><path d="M0 0Q5-1 8-3"></path></g><g fill="#6B2C8C"><ellipse cx="-5" cy="-9.4" rx="0.9" ry="1.6" transform="rotate(-30 -5 -9.4)"></ellipse><ellipse cx="1" cy="-10.5" rx="0.9" ry="1.6"></ellipse><ellipse cx="6.2" cy="-8.4" rx="0.9" ry="1.6" transform="rotate(35 6.2 -8.4)"></ellipse><ellipse cx="-8.4" cy="-4.2" rx="0.9" ry="1.6" transform="rotate(-60 -8.4 -4.2)"></ellipse><ellipse cx="8.4" cy="-3.2" rx="0.9" ry="1.6" transform="rotate(70 8.4 -3.2)"></ellipse></g><g fill="#FFFFFF"><circle cx="-12" cy="-14" r="0.9" fill-opacity="0.8"></circle><circle cx="14" cy="-10" r="0.7" fill-opacity="0.75"></circle><circle cx="-3" cy="-19" r="0.6" fill-opacity="0.7"></circle><circle cx="16" cy="9" r="0.8" fill-opacity="0.75"></circle><circle cx="-15" cy="8" r="0.6" fill-opacity="0.7"></circle><circle cx="4" cy="17" r="0.9" fill-opacity="0.8"></circle><circle cx="9" cy="-17" r="0.5" fill-opacity="0.7"></circle></g></symbol>
+<symbol id="coin" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#E3B23C"></circle><circle cx="10" cy="10" r="6" fill="none" stroke="#F6D77A" stroke-width="1.4"></circle></symbol>
+</defs>
+</svg>
+
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 900px">
+<h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.02em">Meadow timer — how one session looks</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: #4A4A46">A strip of grass along the bottom of every page grows through the session. Bulbs appear at halfway, flowers open over the last 5 minutes, and petals drift down once time is up. The menu flower sits in the bottom-right corner and can be dragged anywhere.</p>
+</div>
+
+<sc-for list="{{stages}}" as="s" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; gap: 14px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #6B4E8A">{{s.step}}</span>
+<span style="font-size: 20px; font-weight: 600">{{s.name}}</span>
+<span style="font-size: 15px; color: #5A5A55">{{s.note}}</span>
+</div>
+<div style="width: 1160px; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.06); border: 1px solid #DDD9D0">
+<div style="height: 30px; background: #E6E3DC; display: flex; align-items: center; gap: 7px; padding: 0 12px">
+<span style="width: 11px; height: 11px; border-radius: 50%; background: #E46B5F"></span>
+<span style="width: 11px; height: 11px; border-radius: 50%; background: #E8B94A"></span>
+<span style="width: 11px; height: 11px; border-radius: 50%; background: #6CC05A"></span>
+<span style="margin-left: 16px; font-size: 12px; color: #6B6B66">{{s.site}}</span>
+</div>
+<div style="position: relative; height: 230px; background: {{s.bg}}">
+<div style="padding: 28px 48px; display: flex; flex-direction: column; gap: 12px">
+<div style="width: 46%; height: 14px; border-radius: 7px; background: {{s.ink}}; opacity: 0.55"></div>
+<div style="width: 78%; height: 9px; border-radius: 5px; background: {{s.ink}}; opacity: 0.28"></div>
+<div style="width: 72%; height: 9px; border-radius: 5px; background: {{s.ink}}; opacity: 0.28"></div>
+<div style="width: 81%; height: 9px; border-radius: 5px; background: {{s.ink}}; opacity: 0.28"></div>
+<div style="width: 58%; height: 9px; border-radius: 5px; background: {{s.ink}}; opacity: 0.28"></div>
+<div style="width: 75%; height: 9px; border-radius: 5px; background: {{s.ink}}; opacity: 0.28"></div>
+</div>
+<svg width="1160" height="{{s.h}}" viewBox="0 0 1160 40" preserveAspectRatio="none" style="position: absolute; left: 0; bottom: 0; opacity: {{s.op}}" aria-hidden="true"><g mask="{{s.mask}}"><path d="{{back}}" fill="{{s.c1}}"></path><path d="{{front}}" fill="{{s.c2}}"></path></g></svg>
+<sc-for list="{{s.blooms}}" as="b" hint-placeholder-count="0">
+<svg width="{{b.w}}" height="{{b.hh}}" style="position: absolute; left: {{b.x}}px; bottom: 2px; transform: rotate({{b.r}}deg); transform-origin: 50% 100%" aria-hidden="true"><use href="{{b.sym}}"></use></svg>
+</sc-for>
+<sc-for list="{{s.petals}}" as="p" hint-placeholder-count="0">
+<span style="position: absolute; left: {{p.x}}px; bottom: {{p.y}}px; width: 9px; height: 5px; border-radius: 0 100%; background: {{p.c}}; transform: rotate({{p.r}}deg)"></span>
+</sc-for>
+<div style="position: absolute; right: 18px; bottom: 44px; display: flex; flex-direction: column; align-items: center; gap: 0">
+<button aria-label="Meadow timer menu" style="all: unset; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 0">
+<svg width="58" height="58" style="filter: drop-shadow(0 2px 4px rgba(40,10,70,0.35))" aria-hidden="true"><use href="#menuBloom"></use></svg>
+<span style="margin-top: -12px; font-family: Manrope, sans-serif; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; padding: 2px 9px; border-radius: 10px; background: rgba(43,23,69,0.88); color: #F1E9FB">Reset</span>
+</button>
+<div style="display: flex; gap: 3px; margin-top: -2px">
+<sc-for list="{{s.coins}}" as="c" hint-placeholder-count="2">
+<svg width="14" height="14" aria-hidden="true"><use href="#coin"></use></svg>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+</div>
+</sc-for>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; gap: 14px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #6B4E8A">Menu</span>
+<span style="font-size: 20px; font-weight: 600">Hover or click the menu flower</span>
+<span style="font-size: 15px; color: #5A5A55">It grows into a small panel; numbers show only here.</span>
+</div>
+<div style="display: flex; gap: 40px; align-items: flex-start">
+<div style="width: 370px; box-sizing: border-box; background: linear-gradient(160deg, #2B1745 0%, #40225F 55%, #573080 100%); border: 1px solid rgba(214,190,255,0.2); border-radius: 26px; padding: 24px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 18px 40px rgba(43,23,69,0.35); font-family: Manrope, sans-serif; color: #F1E9FB">
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="34" height="34" aria-hidden="true"><use href="#menuBloom"></use></svg>
+<span style="font-family: Fraunces, serif; font-style: italic; font-size: 22px">Meadow</span>
+</div>
+<div style="display: flex; justify-content: space-between; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #C9B6E4">Now</span><span style="font-family: Fraunces, serif; font-size: 34px; font-variant-numeric: tabular-nums">12:51</span></div>
+<div style="display: flex; flex-direction: column; gap: 2px; text-align: right"><span style="font-size: 12px; color: #C9B6E4">Left in session</span><span style="font-family: Fraunces, serif; font-size: 34px; font-variant-numeric: tabular-nums; color: #F2CF75">18:24</span></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #C9B6E4">Start a session</span>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<button style="height: 44px; border-radius: 999px; border: 1px solid rgba(214,190,255,0.25); background: rgba(255,255,255,0.07); font: 600 14px Manrope, sans-serif; color: #F1E9FB">15</button>
+<button style="height: 44px; border-radius: 999px; border: 1px solid rgba(214,190,255,0.25); background: rgba(255,255,255,0.07); font: 600 14px Manrope, sans-serif; color: #F1E9FB">25</button>
+<button style="height: 44px; border-radius: 999px; border: 1px solid #E3B23C; background: rgba(227,178,60,0.18); font: 600 14px Manrope, sans-serif; color: #FBE7B0">45</button>
+<button style="height: 44px; border-radius: 999px; border: 1px solid rgba(214,190,255,0.25); background: rgba(255,255,255,0.07); font: 600 14px Manrope, sans-serif; color: #F1E9FB">60</button>
+</div>
+<div style="display: flex; gap: 8px; align-items: center">
+<label for="custom" style="font-size: 13px; color: #C9B6E4">Custom</label>
+<input id="custom" placeholder="35" style="flex: 1; min-width: 0; height: 42px; box-sizing: border-box; border-radius: 999px; border: 1px solid rgba(214,190,255,0.25); background: rgba(0,0,0,0.18); padding: 0 14px; font: 14px Manrope, sans-serif; color: #F1E9FB">
+<span style="font-size: 13px; color: #C9B6E4">min</span>
+<button style="height: 42px; padding: 0 18px; border-radius: 999px; border: none; background: #E3B23C; color: #2B1745; font: 700 14px Manrope, sans-serif">Start</button>
+</div>
+</div>
+<div style="display: flex; gap: 8px">
+<button style="flex: 1; height: 42px; border-radius: 999px; border: 1px solid rgba(214,190,255,0.25); background: transparent; font: 600 14px Manrope, sans-serif; color: #F1E9FB">Reset session</button>
+<div role="group" aria-label="Page colours" style="display: flex; padding: 3px; border-radius: 999px; background: rgba(0,0,0,0.22)">
+<button style="height: 36px; padding: 0 14px; border-radius: 999px; border: none; background: rgba(255,255,255,0.14); font: 600 13px Manrope, sans-serif; color: #F1E9FB">Original</button>
+<button style="height: 36px; padding: 0 14px; border-radius: 999px; border: none; background: transparent; font: 600 13px Manrope, sans-serif; color: #C9B6E4">Dark</button>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px; border-top: 1px solid rgba(214,190,255,0.16); padding-top: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 13px; color: #C9B6E4">Today</span>
+<span style="display: flex; gap: 4px"><svg width="18" height="18" aria-hidden="true"><use href="#coin"></use></svg><svg width="18" height="18" aria-hidden="true"><use href="#coin"></use></svg><svg width="18" height="18" aria-hidden="true"><use href="#coin"></use></svg></span>
+</div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between">
+<span style="font-size: 13px; color: #C9B6E4">This week · <span style="color: #F2CF75; font-weight: 700">11</span></span>
+<div style="display: flex; gap: 7px; align-items: flex-end">
+<sc-for list="{{week}}" as="d" hint-placeholder-count="7">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px"><div style="width: 12px; height: {{d.h}}px; border-radius: 6px; background: {{d.c}}"></div><span style="font-size: 10px; color: #C9B6E4">{{d.l}}</span></div>
+</sc-for>
+</div>
+</div>
+</div>
+<a href="#" style="font-size: 13px; color: #D9C6F5">Edit social media sites</a>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; gap: 14px; font-size: 15px; line-height: 1.5; color: #3E3E3A; padding-top: 6px">
+<p style="margin: 0"><b>Resting size:</b> about 1.5 cm across (58 px), with the Reset label always visible. Hover or click opens the panel; drag the flower to move it, and it remembers where you put it.</p>
+<p style="margin: 0"><b>Coins:</b> one gold coin per finished session sits under the flower. Today’s coins show in the corner; the weekly total and day-by-day bars appear only in the panel. Coins reset at midnight; the week resets on Monday.</p>
+<p style="margin: 0"><b>Page colours:</b> Original or Dark, remembered per site. Dark flips light pages to dark; pages that are already dark stay as they are.</p>
+<p style="margin: 0"><b>Social media sites:</b> while you’re on one, open flowers fold shut and a short half-second chime plays once on arrival. They reopen when you leave. The list starts prefilled and you can add or remove sites.</p>
+<p style="margin: 0"><b>End sound:</b> a soft, mid-high mallet tone (between a singing bowl and a crystal tap, closer to a xylophone), about 2 seconds, generated in code.</p>
+</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":2180}}'>
+class Component extends DCLogic {
+blades(seed, n, minH, maxH) {
+let s = seed;
+const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
+let d = '';
+for (let i = 0; i < n; i++) {
+const x = (i / n) * 1164 - 4 + r() * 5;
+const w = 3 + r() * 3.5;
+const h = minH + r() * (maxH - minH);
+const lean = (r() - 0.4) * 16;
+const f = (v) => v.toFixed(1);
+d += 'M' + f(x) + ' 40Q' + f(x + lean * 0.2) + ' ' + f(40 - h * 0.55) + ' ' + f(x + w / 2 + lean) + ' ' + f(40 - h)
++ 'Q' + f(x + w + lean * 0.4) + ' ' + f(40 - h * 0.5) + ' ' + f(x + w) + ' 40Z';
+}
+return d;
+}
+renderVals() {
+if (!this._g) this._g = { back: this.blades(7, 240, 16, 40), front: this.blades(91, 190, 8, 30) };
+const xs = [90, 230, 395, 540, 700, 840, 1000];
+const vp = (i) => (i % 2 ? 'P' : 'V');
+const bulbs = xs.map((x, i) => ({ x, w: 9, hh: 36, r: i % 2 ? -3 : 4, sym: '#bud' + vp(i) }));
+const late = xs.map((x, i) => i % 3 === 1
+? { x, w: 9, hh: 36, r: 3, sym: '#bud' + vp(i) }
+: { x: x - 3, w: 16, hh: 36, r: i % 2 ? -5 : 5, sym: '#half' + vp(i) });
+const open = xs.map((x, i) => ({ x: x - 10, w: 30, hh: 39, r: i % 2 ? -7 : 5, sym: '#open' + vp(i) }));
+const pc = ['#8E4FD6', '#C27BD0', '#6A2FB8', '#C79BF2'];
+const petals = [[120, 8, 20], [262, 5, -30], [300, 12, 60], [470, 6, 10], [610, 9, -45], [760, 7, 35], [905, 11, -15], [1060, 6, 50], [580, 64, 25]]
+.map((p, i) => ({ x: p[0], y: p[1], r: p[2], c: pc[i % 4] }));
+const coin = (n) => Array.from({ length: n }, (_, i) => ({ i }));
+const stages = [
+{ step: 'Step 1', name: 'Start', note: 'Short, pale seafoam grass, see-through.', site: 'claude.ai', bg: '#262624', ink: '#E8E6DF', h: 12, op: 0.45, c1: '#8FD6B0', c2: '#A8EBC8', mask: '', blooms: [], petals: [], coins: coin(2) },
+{ step: 'Step 2', name: 'Halfway', note: 'Taller and greener; violet and orchid bulbs appear.', site: 'docs.google.com', bg: '#FFFFFF', ink: '#3C4043', h: 24, op: 0.72, c1: '#5BBE77', c2: '#7FD58F', mask: '', blooms: bulbs, petals: [], coins: coin(2) },
+{ step: 'Step 3', name: 'Last 5 minutes', note: 'Flowers slowly open — time to finish your thought.', site: 'docs.google.com/spreadsheets', bg: '#FFFFFF', ink: '#3C4043', h: 32, op: 0.9, c1: '#2F9E3E', c2: '#4CBB4A', mask: '', blooms: late, petals: [], coins: coin(2) },
+{ step: 'Step 4', name: 'Time is up, and after', note: 'Soft chime, flowers fully open, a new coin; then petals drift down about one a minute.', site: 'claude.ai', bg: '#262624', ink: '#E8E6DF', h: 38, op: 1, c1: '#228B22', c2: '#3FB52E', mask: 'url(#tips)', blooms: open, petals, coins: coin(3) }
+];
+const g = '#E3B23C', e = 'rgba(255,255,255,0.14)';
+const week = [
+{ l: 'M', h: 30, c: g }, { l: 'T', h: 20, c: g }, { l: 'W', h: 30, c: g },
+{ l: 'T', h: 30, c: g }, { l: 'F', h: 4, c: e }, { l: 'S', h: 4, c: e }, { l: 'S', h: 4, c: e }
+];
+return { stages, week, back: this._g.back, front: this._g.front };
+}
+}
+</script>
+</body>
+</html>
