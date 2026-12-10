@@ -59,15 +59,15 @@ Click the Meadow icon in the toolbar to open the settings and turn on **Try it q
 
 ## Scripts
 
-| Command            | What it does                                                                                                            |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `npm run build`    | Build the extension into `dist/` (readable, non-minified bundles).                                                      |
-| `npm run watch`    | Rebuild on change.                                                                                                      |
-| `npm run check`    | ESLint, Prettier check, type-check (JSDoc + TypeScript compiler) and unit tests.                                        |
-| `npm test`         | Unit tests (Vitest).                                                                                                    |
+| Command            | What it does                                                                                                                                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run build`    | Build the extension into `dist/` (readable, non-minified bundles).                                                                                                                                   |
+| `npm run watch`    | Rebuild on change.                                                                                                                                                                                   |
+| `npm run check`    | ESLint, Prettier check, type-check (JSDoc + TypeScript compiler) and unit tests.                                                                                                                     |
+| `npm test`         | Unit tests (Vitest).                                                                                                                                                                                 |
 | `npm run test:e2e` | End-to-end tests: builds a test variant into `dist-e2e/` (open shadow root, so tests can look inside) and loads it into Chromium with Playwright. First run once: `npx playwright install chromium`. |
-| `npm run assets`   | Re-render the icons and the promo tile from the SVG artwork.                                                            |
-| `npm run package`  | Build and zip `dist/` into `release/meadow-<version>.zip` for the Web Store.                                            |
+| `npm run assets`   | Re-render the icons and the promo tile from the SVG artwork.                                                                                                                                         |
+| `npm run package`  | Build and zip `dist/` into `release/meadow-<version>.zip` for the Web Store.                                                                                                                         |
 
 Store screenshots (1280×800) come from the e2e suite:
 
