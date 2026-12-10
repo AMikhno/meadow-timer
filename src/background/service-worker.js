@@ -1,0 +1,246 @@
+/**
+ * Background service worker: the single writer of session and coin state.
+ *
+ * - Starts and resets sessions on request from the panel.
+ * - Schedules chrome.alarms for the halfway, bloom and end moments. Tabs work
+ *   out the visuals from timestamps themselves; an alarm only nudges every tab
+ *   to re-render at the exact moment (via a storage write) and, at the end,
+ *   awards the coin and plays the chime.
+ * - Plays sounds through an offscreen document so they work whichever tab is
+ *   active.
+ */
+import {
+  ALARMS,
+  DEBUG_PETAL_INTERVAL_MS,
+  DEBUG_SESSION_MS,
+  MINUTE,
+  MSG,
+  PETAL_INTERVAL_MS,
+  SESSION_STORAGE_KEYS,
+  SITE_CHIME_COOLDOWN_MS,
+  STORAGE_KEYS,
+  UNDO_WINDOW_MS,
+} from '../shared/constants.js';
+import { createSession, isValidSession, timeline } from '../shared/session.js';
+import { addCoin } from '../shared/coins.js';
+import { matchesSite, siteKey } from '../shared/sites.js';
+import { isBackgroundMessage } from '../shared/messages.js';
+import { loadState, saveCoins, saveSession } from '../shared/storage.js';
+import { playChimeOffscreen } from './audio.js';
+
+/** Only play the end chime if we notice the end within this long (e.g. not after a restart). */
+const LATE_CHIME_LIMIT_MS = MINUTE;
+
+/** @typedef {import('../shared/session.js').Session} Session */
+/** @typedef {{ session: Session, at: number }} LastReset */
+/** @typedef {{ site: string, sessionId: string, at: number }} LastSiteChime */
+
+// ---------------------------------------------------------------------------
+// Lifecycle
+// ---------------------------------------------------------------------------
+
+chrome.runtime.onInstalled.addListener(() => void reconcile());
+chrome.runtime.onStartup.addListener(() => void reconcile());
+
+// Clicking the toolbar icon opens the settings page.
+chrome.action.onClicked.addListener(() => void chrome.runtime.openOptionsPage());
+
+chrome.alarms.onAlarm.addListener((alarm) => void onAlarm(alarm.name));
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  // Accept messages from this extension's own contexts only.
+  if (sender.id !== chrome.runtime.id || !isBackgroundMessage(message)) return false;
+  handleMessage(message, sender).then(sendResponse, (error) => {
+    console.error('[Meadow]', error);
+    sendResponse({ ok: false });
+  });
+  return true; // keep the channel open for the async reply
+});
+
+// ---------------------------------------------------------------------------
+// Messages
+// ---------------------------------------------------------------------------
+
+/**
+ * @param {import('../shared/messages.js').BackgroundMessage} message
+ * @param {chrome.runtime.MessageSender} sender
+ */
+async function handleMessage(message, sender) {
+  switch (message.type) {
+    case MSG.START: {
+      const { settings } = await loadState();
+      const debug = 'debug' in message && settings.debug;
+      if ('debug' in message && !settings.debug) return { ok: false };
+      const durationMs = debug
+        ? DEBUG_SESSION_MS
+        : /** @type {{minutes:number}} */ (message).minutes * MINUTE;
+      const session = createSession(
+        Date.now(),
+        durationMs,
+        debug ? DEBUG_PETAL_INTERVAL_MS : PETAL_INTERVAL_MS,
+      );
+      await startSession(session);
+      return { ok: true, session };
+    }
+    case MSG.RESET: {
+      const { session } = await loadState();
+      await clearSession();
+      if (session) {
+        await chrome.storage.session.set({
+          [SESSION_STORAGE_KEYS.lastReset]: { session, at: Date.now() },
+        });
+      }
+      return { ok: true, sessionId: session?.id ?? null };
+    }
+    case MSG.UNDO_RESET:
+      return { ok: await undoReset(message.sessionId) };
+    case MSG.OPEN_OPTIONS:
+      await chrome.runtime.openOptionsPage();
+      return { ok: true };
+    case MSG.SITE_ARRIVED:
+      return { ok: await onSiteArrived(message.site, sender) };
+  }
+}
+
+/** @param {Session} session */
+async function startSession(session) {
+  await chrome.alarms.clearAll();
+  await saveSession(session);
+  await scheduleAlarms(session);
+}
+
+async function clearSession() {
+  await chrome.alarms.clearAll();
+  await saveSession(null);
+}
+
+/**
+ * Restore a session that was reset a moment ago (the "Undo" on the flower).
+ * Only the exact session that was reset, and only briefly.
+ * @param {string} sessionId
+ */
+async function undoReset(sessionId) {
+  const key = SESSION_STORAGE_KEYS.lastReset;
+  const stored = await chrome.storage.session.get(key);
+  const last = /** @type {LastReset | undefined} */ (stored[key]);
+  const { session: current } = await loadState();
+  if (
+    current ||
+    !last ||
+    !isValidSession(last.session) ||
+    last.session.id !== sessionId ||
+    Date.now() - last.at > UNDO_WINDOW_MS + 2000
+  ) {
+    return false;
+  }
+  await chrome.storage.session.remove(key);
+  await saveSession(last.session);
+  await scheduleAlarms(last.session);
+  await reconcile();
+  return true;
+}
+
+/**
+ * A tab on a listed social site became visible. Play the short chime once per
+ * arrival: not again for the same site until it has been left alone for a while.
+ * The content script decides "listed" locally; we re-check here so a page can't
+ * make us chime for arbitrary sites.
+ * @param {string} site
+ * @param {chrome.runtime.MessageSender} sender
+ */
+async function onSiteArrived(site, sender) {
+  const { session, settings } = await loadState();
+  const pageHost = sender.url ? safeHostname(sender.url) : null;
+  if (!session || !pageHost || siteKey(pageHost) !== siteKey(site)) return false;
+  if (!matchesSite(pageHost, settings.socialSites)) return false;
+
+  const key = SESSION_STORAGE_KEYS.lastSiteChime;
+  const stored = await chrome.storage.session.get(key);
+  const last = /** @type {LastSiteChime | undefined} */ (stored[key]);
+  const now = Date.now();
+  const recent = last && last.site === siteKey(site) && last.sessionId === session.id;
+  await chrome.storage.session.set({
+    [key]: { site: siteKey(site), sessionId: session.id, at: now },
+  });
+  if (recent && now - last.at < SITE_CHIME_COOLDOWN_MS) return false;
+  await playChime('site');
+  return true;
+}
+
+/** @param {string} url */
+function safeHostname(url) {
+  try {
+    return new URL(url).hostname;
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Alarms and reconciliation
+// ---------------------------------------------------------------------------
+
+/** @param {Session} session */
+async function scheduleAlarms(session) {
+  const { halfwayAt, bloomAt, endAt } = timeline(session);
+  const now = Date.now();
+  for (const [name, when] of /** @type {const} */ ([
+    [ALARMS.HALFWAY, halfwayAt],
+    [ALARMS.BLOOM, bloomAt],
+    [ALARMS.END, endAt],
+  ])) {
+    if (when > now) await chrome.alarms.create(name, { when });
+  }
+}
+
+/** @param {string} name */
+async function onAlarm(name) {
+  const { session } = await loadState();
+  if (!session) return;
+  if (name === ALARMS.END) {
+    // After a long sleep the alarm fires on wake; a chime hours late would only startle.
+    await completeSession(session, { chime: Date.now() - session.endAt < LATE_CHIME_LIMIT_MS });
+  } else if (name === ALARMS.HALFWAY || name === ALARMS.BLOOM) {
+    // Touch the session so every open tab re-renders right at this moment.
+    await chrome.storage.local.set({ [STORAGE_KEYS.session]: { ...session } });
+  }
+}
+
+/**
+ * Award the coin once, mark the session completed and (optionally) chime.
+ * @param {Session} session
+ * @param {{ chime: boolean }} options
+ */
+async function completeSession(session, { chime }) {
+  if (session.completed) return;
+  const { coins } = await loadState();
+  await saveCoins(addCoin(coins, new Date(session.endAt)));
+  await saveSession({ ...session, completed: true });
+  if (chime) await playChime('end');
+}
+
+/**
+ * Bring state in line with the clock after a browser restart, an extension
+ * update, or a sleep long enough for alarms to be dropped.
+ */
+async function reconcile() {
+  const { session } = await loadState();
+  if (!session) return;
+  const now = Date.now();
+  if (now >= session.endAt) {
+    await completeSession(session, { chime: now - session.endAt < LATE_CHIME_LIMIT_MS });
+  } else {
+    await scheduleAlarms(session);
+  }
+}
+
+/** @param {import('../shared/constants.js').ChimeKind} kind */
+async function playChime(kind) {
+  const { settings } = await loadState();
+  if (settings.muted || settings.volume <= 0) return;
+  try {
+    await playChimeOffscreen(kind, settings.volume);
+  } catch (error) {
+    console.warn('[Meadow] chime failed', error);
+  }
+}

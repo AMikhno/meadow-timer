@@ -1,0 +1,555 @@
+/**
+ * The menu flower (bottom-right, draggable) and its panel. This is the only
+ * part of the overlay that accepts clicks, and the only place numbers appear.
+ */
+import {
+  MAX_SESSION_MINUTES,
+  MIN_SESSION_MINUTES,
+  MINUTE,
+  PRESET_MINUTES,
+  SECOND,
+  UNDO_WINDOW_MS,
+} from '../../shared/constants.js';
+import { formatClock, formatDuration } from '../../shared/format.js';
+import { clampMenuPosition, DEFAULT_MENU_POSITION, placePanel } from '../../shared/geometry.js';
+import { coinSvg, menuBloomSvg } from './artwork.js';
+import { el } from './dom.js';
+
+const DRAG_THRESHOLD_PX = 4;
+const HOVER_OPEN_MS = 180;
+const HOVER_CLOSE_MS = 380;
+const MAX_CORNER_COINS = 5;
+const MAX_PANEL_COINS = 8;
+const WEEKDAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const KEY_NUDGE_PX = 16;
+
+/**
+ * @typedef {object} MenuModel
+ * @property {import('../../shared/session.js').SessionView} view
+ * @property {import('../../shared/session.js').Session | null} session
+ * @property {number} now
+ * @property {number} coinsToday
+ * @property {{ days: { count: number, isToday: boolean, isFuture: boolean }[], total: number }} week
+ * @property {boolean} dark          Page colours set to Dark for this site.
+ * @property {boolean} pageIsDark    The page is dark on its own, so Dark has no effect.
+ * @property {boolean} debug         Show the 2-minute test session.
+ * @property {import('../../shared/geometry.js').MenuPosition | null} position
+ */
+
+/**
+ * @typedef {object} MenuActions
+ * @property {(minutes: number | 'debug') => void} start
+ * @property {() => Promise<string | null>} reset   Resolves with the id of the session that was reset.
+ * @property {(sessionId: string) => void} undoReset
+ * @property {(dark: boolean) => void} setDark
+ * @property {() => void} openOptions
+ * @property {(pos: import('../../shared/geometry.js').MenuPosition) => void} move
+ * @property {() => MenuModel} model  Fresh model, used for the panel's live clock.
+ */
+
+export class Menu {
+  /**
+   * @param {HTMLElement} parent
+   * @param {MenuActions} actions
+   */
+  constructor(parent, actions) {
+    this.actions = actions;
+    /** @type {MenuModel | null} */
+    this.model = null;
+    this.open = false;
+    this.pinned = false; // opened by click/keyboard: stays open until dismissed
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    this.hoverTimer = undefined;
+    /** @type {ReturnType<typeof setInterval> | undefined} */
+    this.clockTimer = undefined;
+    /** @type {{ sessionId: string, timer: ReturnType<typeof setTimeout> } | null} */
+    this.undo = null;
+    /** @type {import('../../shared/geometry.js').MenuPosition} */
+    this.position = { ...DEFAULT_MENU_POSITION };
+    this.dragging = false;
+    this.suppressClick = false; // the click that ends a drag must not toggle the panel
+
+    this.ui = { ...createWidget(), ...createPanel() };
+    parent.append(this.ui.widget, this.ui.panel);
+    this.bindEvents();
+  }
+
+  // -------------------------------------------------------------------------
+  // Events
+  // -------------------------------------------------------------------------
+
+  bindEvents() {
+    const fb = this.ui.flowerButton;
+
+    // Hover intent (mouse only; touch and pen use click).
+    for (const target of [this.ui.widget, this.ui.panel]) {
+      target.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'mouse' && !this.dragging) this.scheduleHover(true);
+      });
+      target.addEventListener('pointerleave', (e) => {
+        if (e.pointerType === 'mouse') this.scheduleHover(false);
+      });
+    }
+
+    // Drag vs click on the flower.
+    fb.addEventListener('pointerdown', (e) => this.onPointerDown(e));
+    fb.addEventListener('click', (e) => {
+      if (this.suppressClick) {
+        this.suppressClick = false;
+        e.preventDefault();
+        return;
+      }
+      if (this.open && this.pinned) this.setOpen(false);
+      else this.setOpen(true, { pinned: true });
+    });
+    fb.addEventListener('keydown', (e) => this.onFlowerKey(e));
+
+    this.ui.resetPill.addEventListener('click', () => void this.onResetPill());
+
+    for (const button of this.ui.presetButtons) {
+      button.addEventListener('click', () => this.actions.start(Number(button.dataset.minutes)));
+    }
+    this.ui.debugButton.addEventListener('click', () => this.actions.start('debug'));
+    this.ui.startButton.addEventListener('click', () => this.startCustom());
+    this.ui.customInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') this.startCustom();
+    });
+    this.ui.customInput.addEventListener('input', () =>
+      this.ui.customInput.removeAttribute('aria-invalid'),
+    );
+    this.ui.resetButton.addEventListener('click', () => void this.actions.reset());
+    this.ui.originalButton.addEventListener('click', () => this.actions.setDark(false));
+    this.ui.darkButton.addEventListener('click', () => this.actions.setDark(true));
+    this.ui.optionsLink.addEventListener('click', () => this.actions.openOptions());
+
+    this.ui.panel.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        this.setOpen(false);
+        fb.focus();
+      }
+    });
+    // Keep pages' own keyboard shortcuts from firing while typing in the panel.
+    for (const type of ['keydown', 'keyup', 'keypress']) {
+      this.ui.panel.addEventListener(type, (e) => e.stopPropagation());
+    }
+  }
+
+  /**
+   * Called by the overlay for clicks anywhere on the page.
+   * @param {boolean} insideOverlay
+   */
+  onDocumentPointerDown(insideOverlay) {
+    if (this.open && !insideOverlay) this.setOpen(false);
+  }
+
+  /** @param {boolean} entering */
+  scheduleHover(entering) {
+    clearTimeout(this.hoverTimer);
+    if (entering && !this.open) {
+      this.hoverTimer = setTimeout(() => this.setOpen(true, { pinned: false }), HOVER_OPEN_MS);
+    } else if (
+      !entering &&
+      this.open &&
+      !this.pinned &&
+      !this.ui.panel.contains(this.ui.panel.ownerDocument.activeElement)
+    ) {
+      this.hoverTimer = setTimeout(() => this.setOpen(false), HOVER_CLOSE_MS);
+    }
+  }
+
+  /**
+   * @param {boolean} open
+   * @param {{ pinned?: boolean }} [options]
+   */
+  setOpen(open, { pinned = false } = {}) {
+    clearTimeout(this.hoverTimer);
+    this.pinned = open && (pinned || this.pinned);
+    if (open === this.open) return;
+    this.open = open;
+    this.ui.flowerButton.setAttribute('aria-expanded', String(open));
+    this.ui.panel.hidden = !open;
+    clearInterval(this.clockTimer);
+    if (open) {
+      this.render(this.actions.model());
+      this.positionPanel();
+      // The digital clock only ticks while the panel is open.
+      this.clockTimer = setInterval(() => this.render(this.actions.model()), SECOND);
+    }
+  }
+
+  /** @param {PointerEvent} e */
+  onPointerDown(e) {
+    if (e.button !== 0) return;
+    const start = { x: e.clientX, y: e.clientY, ...this.position };
+    const fb = this.ui.flowerButton;
+    this.dragging = false;
+    // Capture now, so a quick drag keeps reporting moves after leaving the flower.
+    fb.setPointerCapture(e.pointerId);
+
+    const move = (/** @type {PointerEvent} */ ev) => {
+      const dx = ev.clientX - start.x;
+      const dy = ev.clientY - start.y;
+      if (!this.dragging && Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+      if (!this.dragging) {
+        this.dragging = true;
+        this.ui.widget.classList.add('dragging');
+        this.setOpen(false);
+      }
+      this.applyPosition({ right: start.right - dx, bottom: start.bottom - dy });
+    };
+    const end = () => {
+      fb.removeEventListener('pointermove', move);
+      fb.removeEventListener('pointerup', end);
+      fb.removeEventListener('pointercancel', end);
+      if (this.dragging) {
+        this.dragging = false;
+        this.suppressClick = true;
+        this.ui.widget.classList.remove('dragging');
+        this.actions.move(this.position);
+      }
+    };
+    fb.addEventListener('pointermove', move);
+    fb.addEventListener('pointerup', end);
+    fb.addEventListener('pointercancel', end);
+  }
+
+  /** Arrow keys move the flower, for keyboard users. @param {KeyboardEvent} e */
+  onFlowerKey(e) {
+    const step = e.shiftKey ? KEY_NUDGE_PX * 4 : KEY_NUDGE_PX;
+    const delta = {
+      ArrowLeft: [step, 0],
+      ArrowRight: [-step, 0],
+      ArrowUp: [0, step],
+      ArrowDown: [0, -step],
+    }[e.key];
+    if (!delta) return;
+    e.preventDefault();
+    this.applyPosition({
+      right: this.position.right + delta[0],
+      bottom: this.position.bottom + delta[1],
+    });
+    this.actions.move(this.position);
+    if (this.open) this.positionPanel();
+  }
+
+  async onResetPill() {
+    if (this.undo) {
+      const { sessionId, timer } = this.undo;
+      clearTimeout(timer);
+      this.setUndo(null);
+      this.actions.undoReset(sessionId);
+      return;
+    }
+    if (!this.model?.session) {
+      this.setOpen(true, { pinned: true }); // nothing to reset: show the menu instead
+      return;
+    }
+    const sessionId = await this.actions.reset();
+    if (sessionId) {
+      this.setUndo({ sessionId, timer: setTimeout(() => this.setUndo(null), UNDO_WINDOW_MS) });
+    }
+  }
+
+  /** @param {{ sessionId: string, timer: ReturnType<typeof setTimeout> } | null} undo */
+  setUndo(undo) {
+    this.undo = undo;
+    this.ui.resetPill.textContent = undo ? 'Undo' : 'Reset';
+    this.ui.resetPill.setAttribute('aria-label', undo ? 'Undo reset' : 'Reset session');
+  }
+
+  startCustom() {
+    const minutes = Number(this.ui.customInput.value);
+    if (
+      !Number.isInteger(minutes) ||
+      minutes < MIN_SESSION_MINUTES ||
+      minutes > MAX_SESSION_MINUTES
+    ) {
+      this.ui.customInput.setAttribute('aria-invalid', 'true');
+      this.ui.customInput.focus();
+      return;
+    }
+    this.ui.customInput.value = '';
+    this.actions.start(minutes);
+  }
+
+  // -------------------------------------------------------------------------
+  // Layout
+  // -------------------------------------------------------------------------
+
+  /** @param {import('../../shared/geometry.js').MenuPosition} pos */
+  applyPosition(pos) {
+    const size = {
+      width: this.ui.widget.offsetWidth || 64,
+      height: this.ui.widget.offsetHeight || 80,
+    };
+    this.position = clampMenuPosition(pos, size, {
+      width: window.innerWidth,
+      height: window.innerHeight,
+    });
+    this.ui.widget.style.right = `${this.position.right}px`;
+    this.ui.widget.style.bottom = `${this.position.bottom}px`;
+  }
+
+  onResize() {
+    this.applyPosition(this.position);
+    if (this.open) this.positionPanel();
+  }
+
+  positionPanel() {
+    const anchor = this.ui.flowerButton.getBoundingClientRect();
+    const panel = { width: this.ui.panel.offsetWidth, height: this.ui.panel.offsetHeight };
+    const { left, top } = placePanel(anchor, panel, {
+      width: window.innerWidth,
+      height: window.innerHeight,
+    });
+    this.ui.panel.style.left = `${left}px`;
+    this.ui.panel.style.top = `${top}px`;
+  }
+
+  // -------------------------------------------------------------------------
+  // Rendering
+  // -------------------------------------------------------------------------
+
+  /** @param {MenuModel} model */
+  render(model) {
+    const previous = this.model;
+    this.model = model;
+
+    if (model.position && !this.dragging && model.position !== previous?.position) {
+      this.applyPosition(model.position);
+    } else if (!previous) {
+      this.applyPosition(this.position);
+    }
+
+    this.renderCoins(this.ui.cornerCoins, model.coinsToday, MAX_CORNER_COINS, 14);
+    this.ui.widget.classList.toggle('has-session', Boolean(model.session));
+    if (!model.session && this.undo === null)
+      this.ui.resetPill.setAttribute('aria-label', 'Reset session (no session running)');
+    else if (this.undo === null) this.ui.resetPill.setAttribute('aria-label', 'Reset session');
+
+    if (!this.open) return;
+
+    const { view, session } = model;
+    this.ui.nowValue.textContent = formatClock(new Date(model.now));
+    if (!session) {
+      this.ui.leftLabel.textContent = 'No session';
+      this.ui.leftValue.textContent = '—';
+      this.ui.leftValue.className = 'big-number dim';
+    } else if (view.phase === 'complete') {
+      this.ui.leftLabel.textContent = 'Past the end';
+      this.ui.leftValue.textContent = `+${formatDuration(view.overrunMs)}`;
+      this.ui.leftValue.className = 'big-number lavender';
+    } else {
+      this.ui.leftLabel.textContent = 'Left in session';
+      this.ui.leftValue.textContent = formatDuration(view.remainingMs);
+      this.ui.leftValue.className = 'big-number gold';
+    }
+
+    const activeMinutes = session ? Math.round((session.endAt - session.startAt) / MINUTE) : null;
+    for (const button of this.ui.presetButtons) {
+      button.classList.toggle('active', Number(button.dataset.minutes) === activeMinutes);
+    }
+    this.ui.debugButton.hidden = !model.debug;
+    this.ui.presets.classList.toggle('with-debug', model.debug);
+    this.ui.resetButton.disabled = !session;
+
+    this.ui.originalButton.setAttribute('aria-pressed', String(!model.dark));
+    this.ui.darkButton.setAttribute('aria-pressed', String(model.dark));
+    this.ui.darkHint.hidden = !(model.dark && model.pageIsDark);
+
+    if (model.coinsToday === 0) {
+      this.ui.todayCoins.replaceChildren(el('span', { class: 'dim small' }, ['No coins yet']));
+    } else {
+      this.renderCoins(this.ui.todayCoins, model.coinsToday, MAX_PANEL_COINS, 18);
+    }
+    this.ui.todayCoins.setAttribute('aria-label', `${model.coinsToday} coins today`);
+    this.ui.weekTotal.textContent = String(model.week.total);
+    this.ui.weekSummary.textContent = ` coins. ${model.week.days.map((d, i) => `${WEEKDAY_LABELS[i]} ${d.count}`).join(', ')}`;
+    const max = Math.max(1, ...model.week.days.map((d) => d.count));
+    model.week.days.forEach((day, i) => {
+      const bar = this.ui.weekBars[i];
+      bar.style.height = `${day.count ? Math.max(8, Math.round((day.count / max) * 30)) : 4}px`;
+      bar.classList.toggle('filled', day.count > 0);
+      bar.classList.toggle('today', day.isToday);
+    });
+
+    if (!previous || previous.session !== session) this.positionPanel();
+  }
+
+  /**
+   * @param {HTMLElement} container
+   * @param {number} count
+   * @param {number} max
+   * @param {number} size
+   */
+  renderCoins(container, count, max, size) {
+    if (container.dataset.count === String(count)) return;
+    container.dataset.count = String(count);
+    container.replaceChildren();
+    const shown = Math.min(count, max);
+    for (let i = 0; i < shown; i++) {
+      const coin = el('span', { class: 'coin' });
+      coin.innerHTML = coinSvg(size);
+      container.append(coin);
+    }
+    if (count > max) container.append(el('span', { class: 'coin-more' }, [`+${count - max}`]));
+  }
+
+  destroy() {
+    clearInterval(this.clockTimer);
+    clearTimeout(this.hoverTimer);
+    if (this.undo) clearTimeout(this.undo.timer);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// DOM construction
+// ---------------------------------------------------------------------------
+
+function createWidget() {
+  const flowerButton = el('button', {
+    class: 'menu-flower',
+    type: 'button',
+    'aria-label': 'Meadow timer. Open the menu; drag to move.',
+    'aria-haspopup': 'dialog',
+    'aria-expanded': 'false',
+    'aria-controls': 'meadow-panel',
+  });
+  flowerButton.innerHTML = menuBloomSvg(58);
+  const resetPill = el('button', { class: 'reset-pill', type: 'button' }, ['Reset']);
+  const cornerCoins = el('div', { class: 'corner-coins', 'aria-hidden': 'true' });
+  const widget = el('div', { class: 'menu' }, [flowerButton, resetPill, cornerCoins]);
+  return { flowerButton, resetPill, cornerCoins, widget };
+}
+
+function createPanel() {
+  const header = el('div', { class: 'panel-header' });
+  header.innerHTML = menuBloomSvg(34);
+  header.append(el('span', { class: 'brand' }, ['Meadow']));
+
+  const nowValue = el('span', { class: 'big-number' });
+  const leftLabel = el('span', { class: 'label' });
+  const leftValue = el('span', { class: 'big-number gold' });
+  const times = el('div', { class: 'times' }, [
+    el('div', { class: 'time-block' }, [el('span', { class: 'label' }, ['Now']), nowValue]),
+    el('div', { class: 'time-block right' }, [leftLabel, leftValue]),
+  ]);
+
+  const presetButtons = PRESET_MINUTES.map((m) =>
+    el(
+      'button',
+      {
+        class: 'pill',
+        type: 'button',
+        'data-minutes': String(m),
+        'aria-label': `Start ${m} minutes`,
+      },
+      [String(m)],
+    ),
+  );
+  const debugButton = el(
+    'button',
+    { class: 'pill debug', type: 'button', 'aria-label': 'Start a 2-minute test session' },
+    ['2′'],
+  );
+  const presets = el('div', { class: 'presets' }, [...presetButtons, debugButton]);
+
+  const customInput = el('input', {
+    id: 'meadow-custom',
+    class: 'custom-input',
+    type: 'number',
+    inputmode: 'numeric',
+    min: String(MIN_SESSION_MINUTES),
+    max: String(MAX_SESSION_MINUTES),
+    step: '1',
+    placeholder: '35',
+    'aria-label': 'Custom session length in minutes',
+  });
+  const startButton = el('button', { class: 'start', type: 'button' }, ['Start']);
+  const custom = el('div', { class: 'custom' }, [
+    el('label', { for: 'meadow-custom', class: 'muted' }, ['Custom']),
+    customInput,
+    el('span', { class: 'muted' }, ['min']),
+    startButton,
+  ]);
+
+  const resetButton = el('button', { class: 'outline', type: 'button' }, ['Reset session']);
+  const originalButton = el('button', { class: 'seg', type: 'button', 'aria-pressed': 'true' }, [
+    'Original',
+  ]);
+  const darkButton = el('button', { class: 'seg', type: 'button', 'aria-pressed': 'false' }, [
+    'Dark',
+  ]);
+  const segmented = el('div', { class: 'segmented', role: 'group', 'aria-label': 'Page colours' }, [
+    originalButton,
+    darkButton,
+  ]);
+  const darkHint = el('p', { class: 'hint', hidden: '' }, [
+    'This page is already dark, so it stays as it is.',
+  ]);
+
+  const todayCoins = el('span', { class: 'today-coins' });
+  const weekTotal = el('span', { class: 'gold-strong' });
+  const weekBars = WEEKDAY_LABELS.map(() => el('div', { class: 'bar' }));
+  const weekChart = el(
+    'div',
+    { class: 'week-chart', 'aria-hidden': 'true' },
+    WEEKDAY_LABELS.map((label, i) =>
+      el('div', { class: 'day' }, [weekBars[i], el('span', {}, [label])]),
+    ),
+  );
+  const weekSummary = el('span', { class: 'visually-hidden' });
+  const stats = el('div', { class: 'stats' }, [
+    el('div', { class: 'row' }, [el('span', { class: 'muted' }, ['Today']), todayCoins]),
+    el('div', { class: 'row bottom' }, [
+      el('span', { class: 'muted' }, ['This week · ', weekTotal, weekSummary]),
+      weekChart,
+    ]),
+  ]);
+
+  const optionsLink = el('button', { class: 'link', type: 'button' }, ['Edit social media sites']);
+
+  const panel = el(
+    'div',
+    {
+      id: 'meadow-panel',
+      class: 'panel',
+      role: 'dialog',
+      'aria-label': 'Meadow timer',
+      hidden: '',
+    },
+    [
+      header,
+      times,
+      el('div', { class: 'section' }, [
+        el('span', { class: 'eyebrow' }, ['Start a session']),
+        presets,
+        custom,
+      ]),
+      el('div', { class: 'actions' }, [resetButton, segmented]),
+      darkHint,
+      stats,
+      optionsLink,
+    ],
+  );
+  return {
+    nowValue,
+    leftLabel,
+    leftValue,
+    presetButtons,
+    debugButton,
+    presets,
+    customInput,
+    startButton,
+    resetButton,
+    originalButton,
+    darkButton,
+    darkHint,
+    todayCoins,
+    weekTotal,
+    weekBars,
+    weekSummary,
+    optionsLink,
+    panel,
+  };
+}
