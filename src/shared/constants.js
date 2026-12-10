@@ -1,0 +1,93 @@
+/**
+ * Product constants shared by every part of the extension.
+ * Keep tunable numbers here so behaviour can be adjusted in one place.
+ */
+
+export const SECOND = 1000;
+export const MINUTE = 60 * SECOND;
+
+/** Preset session lengths offered as pills in the panel, in minutes. */
+export const PRESET_MINUTES = Object.freeze([15, 25, 45, 60]);
+
+/** Bounds for the custom minutes field. */
+export const MIN_SESSION_MINUTES = 1;
+export const MAX_SESSION_MINUTES = 240;
+
+/** Length of the fast-forward session offered when debug mode is on. */
+export const DEBUG_SESSION_MS = 2 * MINUTE;
+
+/** Flowers open over this window before the end (shorter for very short sessions). */
+export const BLOOM_WINDOW_MS = 5 * MINUTE;
+
+/** After the end, one petal falls per interval. Debug sessions use a faster interval. */
+export const PETAL_INTERVAL_MS = MINUTE;
+export const DEBUG_PETAL_INTERVAL_MS = 6 * SECOND;
+
+/** Upper bound of petals drawn on the grass, to keep the DOM small (~2 hours of overrun). */
+export const MAX_PETALS = 120;
+
+/** How often a visible tab re-renders the meadow. Growth between ticks is a CSS transition. */
+export const TICK_MS = 15 * SECOND;
+export const DEBUG_TICK_MS = 2 * SECOND;
+
+/** A listed site only chimes again after this quiet period on the same site. */
+export const SITE_CHIME_COOLDOWN_MS = 3 * MINUTE;
+
+/** A reset can be undone from the flower's label for this long. */
+export const UNDO_WINDOW_MS = 6 * SECOND;
+
+/** Coin history kept in storage; enough for the current week plus margin. */
+export const COIN_HISTORY_DAYS = 35;
+
+export const DEFAULT_SOCIAL_SITES = Object.freeze([
+  'facebook.com',
+  'instagram.com',
+  'youtube.com',
+  'reddit.com',
+  'x.com',
+  'twitter.com',
+  'tiktok.com',
+]);
+
+/** @typedef {{ volume: number, muted: boolean, socialSites: string[], debug: boolean }} Settings */
+
+/** @type {Readonly<Settings>} */
+export const DEFAULT_SETTINGS = Object.freeze({
+  volume: 0.35,
+  muted: false,
+  socialSites: [...DEFAULT_SOCIAL_SITES],
+  debug: false,
+});
+
+/** Keys in chrome.storage.local. */
+export const STORAGE_KEYS = Object.freeze({
+  session: 'session',
+  settings: 'settings',
+  coins: 'coins',
+  darkSites: 'darkSites',
+  menuPosition: 'menuPosition',
+});
+
+/** Keys in chrome.storage.session (in-memory, never written to disk, background only). */
+export const SESSION_STORAGE_KEYS = Object.freeze({
+  lastReset: 'lastReset',
+  lastSiteChime: 'lastSiteChime',
+});
+
+/** Message types exchanged between contexts. */
+export const MSG = Object.freeze({
+  START: 'session/start',
+  RESET: 'session/reset',
+  UNDO_RESET: 'session/undo-reset',
+  OPEN_OPTIONS: 'options/open',
+  SITE_ARRIVED: 'site/arrived',
+  PLAY_CHIME: 'offscreen/play-chime',
+});
+
+export const ALARMS = Object.freeze({
+  HALFWAY: 'meadow/halfway',
+  BLOOM: 'meadow/bloom',
+  END: 'meadow/end',
+});
+
+/** @typedef {'end' | 'site'} ChimeKind */
