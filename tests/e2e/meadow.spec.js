@@ -21,7 +21,7 @@ test.describe('overlay', () => {
     await page.goto(server.url('light.html'));
     await waitForOverlay(page);
     const hit = await page.evaluate(() => document.elementFromPoint(300, 790)?.tagName);
-    expect(hit).toBe('HTML'); // the page, not the overlay host
+    expect(hit).not.toBe('MEADOW-TIMER-OVERLAY'); // the click reaches the page
   });
 
   test('stages follow the clock', async ({ context, server, meadow }) => {

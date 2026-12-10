@@ -2,45 +2,80 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Assistant chat</title>
+    <title>Docs — Configuration</title>
+    <!-- A stand-in dark website: neutral charcoal with a blue accent, never Meadow's purple or green. -->
     <style>
       body {
         margin: 0;
         font:
-          16px/1.6 system-ui,
+          16px/1.65 system-ui,
           sans-serif;
-        color: #e8e6df;
-        background: #262624;
+        color: #d7dae0;
+        background: #1e1f22;
+      }
+      .top {
+        border-bottom: 1px solid #2f3136;
+        padding: 14px 40px;
+        font-weight: 700;
+        color: #f2f3f5;
+        display: flex;
+        gap: 24px;
+      }
+      .top span {
+        font-weight: 500;
+        color: #9aa0aa;
       }
       main {
         max-width: 760px;
         margin: 0 auto;
-        padding: 56px 32px 120px;
+        padding: 40px 32px 120px;
       }
-      .msg {
-        background: #30302e;
-        border-radius: 14px;
+      h1 {
+        font-size: 32px;
+        margin: 0 0 12px;
+        color: #f2f3f5;
+      }
+      code,
+      pre {
+        font:
+          14px/1.6 ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+      }
+      pre {
+        background: #2b2d31;
+        border: 1px solid #383a40;
+        border-radius: 8px;
         padding: 16px 20px;
-        margin: 0 0 16px;
+        color: #c9d1d9;
       }
-      .me {
-        background: #1f1e1d;
-        margin-left: 120px;
+      .key {
+        color: #6cb6ff;
+      }
+      .str {
+        color: #e0a679;
+      }
+      a {
+        color: #6cb6ff;
       }
     </style>
   </head>
   <body>
+    <div class="top">Northwind Docs <span>Guides</span><span>API</span><span>Changelog</span></div>
     <main>
-      <p class="msg me">Can you help me break the launch checklist into smaller steps?</p>
-      <p class="msg">
-        Of course. Let’s start with the three things that must be true on launch day, then list what
-        each one depends on. We can time-box each step so nothing grows without you noticing.
+      <h1>Configuration</h1>
+      <p>
+        Settings are read from <code>config.toml</code> at start-up. Every key is optional; anything
+        you leave out falls back to a sensible default.
       </p>
-      <p class="msg me">Great. The first is that the store listing is approved.</p>
-      <p class="msg">
-        Then the steps are: final screenshots, the privacy page, permission justifications, and a
-        submission with a few days of buffer for review.
-      </p>
+      <pre><span class="key">[server]</span>
+<span class="key">port</span> = 8080
+<span class="key">host</span> = <span class="str">"0.0.0.0"</span>
+
+<span class="key">[cache]</span>
+<span class="key">ttl_seconds</span> = 300</pre>
+      <p>See <a href="#">environment variables</a> to override values per deployment.</p>
     </main>
   </body>
 </html>
