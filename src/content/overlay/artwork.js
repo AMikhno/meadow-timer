@@ -23,32 +23,39 @@ export const SVG_DEFS = `
       <g fill="#6B2C8C"><ellipse cx="-5" cy="-9.4" rx="0.9" ry="1.6" transform="rotate(-30 -5 -9.4)"/><ellipse cx="1" cy="-10.5" rx="0.9" ry="1.6"/><ellipse cx="6.2" cy="-8.4" rx="0.9" ry="1.6" transform="rotate(35 6.2 -8.4)"/><ellipse cx="-8.4" cy="-4.2" rx="0.9" ry="1.6" transform="rotate(-60 -8.4 -4.2)"/><ellipse cx="8.4" cy="-3.2" rx="0.9" ry="1.6" transform="rotate(70 8.4 -3.2)"/></g>
       <g fill="#FFFFFF"><circle cx="-12" cy="-14" r="0.9" fill-opacity="0.8"/><circle cx="14" cy="-10" r="0.7" fill-opacity="0.75"/><circle cx="-3" cy="-19" r="0.6" fill-opacity="0.7"/><circle cx="16" cy="9" r="0.8" fill-opacity="0.75"/><circle cx="-15" cy="8" r="0.6" fill-opacity="0.7"/><circle cx="4" cy="17" r="0.9" fill-opacity="0.8"/><circle cx="9" cy="-17" r="0.5" fill-opacity="0.7"/></g>
     </symbol>
-    <symbol id="coin" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#E3B23C"/><circle cx="10" cy="10" r="6" fill="none" stroke="#F6D77A" stroke-width="1.4"/></symbol>
+    <symbol id="coin" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#E3B23C" stroke="#B98A1C" stroke-width="0.8"/><circle cx="10" cy="10" r="6" fill="none" stroke="#F6D77A" stroke-width="1.4"/></symbol>
   </defs>
 </svg>`;
 
-/** Petal shape of the meadow flowers (mockup `star6`). */
-const PETAL_PATH = 'M0 0C-4.5-5-4-13 0-19C4-13 4.5-5 0 0Z';
+/** Petal shape of the meadow flowers: a smaller menu-lily petal, full-bodied with a pointed tip. */
+const PETAL_PATH = 'M0 0C-6.6-4-7-13.5 0-19C7-13.5 6.6-4 0 0Z';
+/** Faint centre vein, as on the menu lily. */
+const VEIN_PATH = 'M0-1.5Q0.4-9.5 0-17';
 
 /**
- * One meadow flower. All three looks (bud, half-open, open) come from the same
- * six petals: CSS rotates them between stacked (bud), fanned (half) and spread
+ * One meadow flower. The head is turned by a per-flower angle (CSS --twist), so
+ * bulbs nod and open flowers don't all point the same way. All three looks
+ * (bud, half-open, open) come from the same six petals: CSS rotates them between stacked (bud), fanned (half) and spread
  * (open), so opening is a slow, continuous transition rather than a swap.
  * @param {'V' | 'P'} tint Violet or orchid-pink gradient.
  */
 export function flowerSvg(tint) {
   const petals = Array.from(
     { length: 6 },
-    (_, i) => `<path class="petal p${i}" d="${PETAL_PATH}" fill="url(#g${tint})"/>`,
+    (_, i) =>
+      `<g class="petal p${i}"><path d="${PETAL_PATH}" fill="url(#g${tint})"/>` +
+      `<path d="${VEIN_PATH}" stroke="#E2CCFF" stroke-opacity="0.5" stroke-width="0.5" fill="none"/></g>`,
   ).join('');
   return `
 <svg class="flower-art" viewBox="-20 -20 40 52" width="30" height="39" aria-hidden="true" focusable="false">
   <path d="M0 2Q1 18 0 32" stroke="#2F7D3A" stroke-width="1.6" fill="none"/>
+  <g class="twist">
   <g class="head">${petals}</g>
   <g class="stamens">
     <path d="M0 0L5 -4M0 0L-5 -4M0 0L1 -6.5M0 0L-2.5 -6M0 0L3.5 -5.5" stroke="#D9B45A" stroke-width="0.6"/>
     <circle cx="5" cy="-4" r="0.9" fill="#E8C56B"/><circle cx="-5" cy="-4" r="0.9" fill="#E8C56B"/><circle cx="1" cy="-6.5" r="0.9" fill="#E8C56B"/><circle cx="-2.5" cy="-6" r="0.9" fill="#E8C56B"/><circle cx="3.5" cy="-5.5" r="0.9" fill="#E8C56B"/>
     <circle r="1.6" fill="#3B1A5C"/>
+  </g>
   </g>
 </svg>`;
 }

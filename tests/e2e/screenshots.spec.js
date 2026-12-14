@@ -84,7 +84,7 @@ test('store screenshots', async ({ context, server, meadow }) => {
     text: 'Hover the lily for the time, presets, your own length, and the coins you earned this week.',
   });
 
-  // Optional Dark page colours (an alternative fifth screenshot).
+  // Dark page colours (kept for reference; not used in the store listing).
   await page.keyboard.press('Escape');
   await meadow.set({ darkSites: { localhost: true } });
   await page.reload();
@@ -95,7 +95,7 @@ test('store screenshots', async ({ context, server, meadow }) => {
     address: NEWS,
     step: 'Page colours',
     title: 'Dark page colours, site by site',
-    text: 'Turn bright websites dark from the menu. Meadow keeps its own colours either way.',
+    text: 'Choose bright websites to show dark in the settings. Meadow keeps its own colours either way.',
   });
 });
 

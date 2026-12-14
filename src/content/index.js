@@ -6,9 +6,9 @@
 import { DEBUG_TICK_MS, MSG, STORAGE_KEYS, TICK_MS } from '../shared/constants.js';
 import { coinsOn, weekSummary } from '../shared/coins.js';
 import { sendToBackground } from '../shared/messages.js';
-import { sessionView } from '../shared/session.js';
+import { isExpired, sessionView } from '../shared/session.js';
 import { matchesSite, siteKey } from '../shared/sites.js';
-import { loadState, parseState, saveDarkSite, saveMenuPosition } from '../shared/storage.js';
+import { loadState, parseState, saveHiddenSite, saveMenuPosition } from '../shared/storage.js';
 import { applyDarkMode, isPageDark } from './dark-mode.js';
 import { HOST_TAG, Overlay } from './overlay/overlay.js';
 
@@ -39,70 +39,95 @@ async function main() {
   let folded = false;
   /** @type {ReturnType<typeof setInterval> | undefined} */
   let ticker;
+  let tickMs = 0;
+  /** Built only while Meadow is shown on this site. @type {Overlay | null} */
+  let overlay = null;
 
   const isListed = () => matchesSite(location.hostname, state.settings.socialSites);
+  // Hidden and dark sites match subdomains too, like the social media list.
+  const isHidden = () => matchesSite(location.hostname, Object.keys(state.hiddenSites));
+  const isDark = () => matchesSite(location.hostname, Object.keys(state.darkSites));
+  /** The running session, or null once it has expired (the background clears it soon after). */
+  const activeSession = (now = Date.now()) =>
+    state.session && !isExpired(state.session, now) ? state.session : null;
 
   /** @returns {import('./overlay/menu.js').MenuModel} */
   const menuModel = () => {
     const now = Date.now();
+    const session = activeSession(now);
     return {
-      view: sessionView(state.session, now),
-      session: state.session,
+      view: sessionView(session, now),
+      session,
       now,
       coinsToday: coinsOn(state.coins, new Date(now)),
       week: weekSummary(state.coins, new Date(now)),
-      dark: Boolean(state.darkSites[site]),
-      pageIsDark,
       debug: state.settings.debug,
       position: state.menuPosition,
     };
   };
 
-  const overlay = new Overlay({
+  /** @type {import('./overlay/menu.js').MenuActions} */
+  const actions = {
     start: (minutes) =>
       void sendToBackground(
         minutes === 'debug' ? { type: MSG.START, debug: true } : { type: MSG.START, minutes },
       ),
     reset: async () => (await sendToBackground({ type: MSG.RESET }))?.sessionId ?? null,
     undoReset: (sessionId) => void sendToBackground({ type: MSG.UNDO_RESET, sessionId }),
-    setDark: (dark) => void saveDarkSite(site, dark),
+    hideHere: () => void saveHiddenSite(site, true),
     openOptions: () => void sendToBackground({ type: MSG.OPEN_OPTIONS }),
     move: (position) => void saveMenuPosition(position),
     model: menuModel,
-  });
+  };
 
   /** @param {{ animate?: boolean }} [options] */
   const render = ({ animate = true } = {}) => {
     if (!chrome.runtime?.id) return teardown(); // extension was reloaded or removed
-    const model = menuModel();
-    overlay.meadow.update(model.view, { sessionId: state.session?.id ?? null, folded, animate });
-    overlay.menu.render(model);
-    applyDarkMode(model.dark && !pageIsDark);
+    applyDarkMode(isDark() && !pageIsDark);
+    if (isHidden()) {
+      overlay?.destroy();
+      overlay = null;
+    } else {
+      const fresh = !overlay;
+      overlay ??= new Overlay(actions);
+      const model = menuModel();
+      overlay.meadow.update(model.view, {
+        sessionId: model.session?.id ?? null,
+        folded,
+        animate: animate && !fresh,
+      });
+      overlay.menu.render(model);
+    }
+    syncTicking();
   };
 
-  // --- Ticking: only while the tab is visible, so hidden tabs cost nothing. ---
-  const startTicking = () => {
+  // --- Ticking: only while a session runs on a visible tab where Meadow is shown. ---
+  function syncTicking() {
+    const period = state.settings.debug ? DEBUG_TICK_MS : TICK_MS;
+    const wanted =
+      overlay && activeSession() && document.visibilityState === 'visible' ? period : 0;
+    if (wanted === tickMs) return;
     clearInterval(ticker);
-    ticker = setInterval(render, state.settings.debug ? DEBUG_TICK_MS : TICK_MS);
-  };
+    tickMs = wanted;
+    if (wanted) ticker = setInterval(render, wanted);
+  }
   const onVisibility = () => {
     if (document.visibilityState === 'visible') {
       render();
-      startTicking();
       announceArrival();
     } else {
-      clearInterval(ticker);
+      syncTicking();
     }
   };
 
   // --- Social media sites: fold flowers and ask for the short chime. ---
   const updateFold = () => {
-    const shouldFold = Boolean(state.session) && isListed();
+    const shouldFold = Boolean(activeSession()) && isListed();
     if (shouldFold === folded) return;
     if (shouldFold) {
       // Let the flowers be seen open first, then fold them gently.
       setTimeout(() => {
-        folded = Boolean(state.session) && isListed();
+        folded = Boolean(activeSession()) && isListed();
         render();
       }, FOLD_DELAY_MS);
     } else {
@@ -110,7 +135,7 @@ async function main() {
     }
   };
   const announceArrival = () => {
-    if (state.session && isListed() && document.visibilityState === 'visible') {
+    if (activeSession() && isListed() && document.visibilityState === 'visible') {
       void sendToBackground({ type: MSG.SITE_ARRIVED, site });
     }
   };
@@ -125,7 +150,6 @@ async function main() {
       raw[key] = key in changes ? changes[key].newValue : rawOf(state, key);
     }
     state = parseState(raw);
-    if (STORAGE_KEYS.settings in changes && document.visibilityState === 'visible') startTicking();
     updateFold();
     render();
   };
@@ -134,7 +158,8 @@ async function main() {
     clearInterval(ticker);
     document.removeEventListener('visibilitychange', onVisibility);
     applyDarkMode(false);
-    overlay.destroy();
+    overlay?.destroy();
+    overlay = null;
   }
 
   chrome.storage.onChanged.addListener(onStorage);
@@ -142,10 +167,7 @@ async function main() {
 
   render({ animate: false });
   updateFold();
-  if (document.visibilityState === 'visible') {
-    startTicking();
-    announceArrival();
-  }
+  announceArrival();
 }
 
 /**

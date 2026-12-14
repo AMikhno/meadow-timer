@@ -1,6 +1,6 @@
 # Meadow privacy policy
 
-_Last updated: 10 December 2026_
+_Last updated: 14 December 2026_
 
 Meadow is a Chrome extension that shows the progress of a focus session as grass and flowers along the bottom of web pages.
 
@@ -15,14 +15,14 @@ Meadow saves the following in Chrome's extension storage (`chrome.storage.local`
 - the current session's start and end time;
 - the number of coins you earned on each day of the last few weeks;
 - your settings: volume, mute, test mode, and your list of social media sites;
-- the sites you switched to Dark page colours (their hostnames, such as `example.com`);
+- the sites you chose to show in dark page colours, and the sites where you hid Meadow (their hostnames, such as `example.com`);
 - where you placed the menu flower on screen.
 
 This data never leaves your device. It is not synced to your Google account. You can delete all of it at any time with **Clear all Meadow data** on the settings page, or by removing the extension.
 
 ## Web pages you visit
 
-To draw the meadow, Meadow runs on the web pages you open. On each page it reads only the page's hostname (for example `youtube.com`) and compares it, locally, with your social media list and your Dark page colours list. It does not read page content, does not record your browsing history, and does not send addresses anywhere.
+To draw the meadow, Meadow runs on the web pages you open. On each page it reads only the page's hostname (for example `youtube.com`) and compares it, locally, with your lists of social media sites, hidden sites and dark-colour sites. It does not read page content, does not record your browsing history, and does not send addresses anywhere.
 
 ## Network access
 

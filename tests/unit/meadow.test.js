@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { flowerStage, grassAt } from '../../src/content/overlay/meadow.js';
+import {
+  FLOWER_COUNT,
+  flowerLayout,
+  flowerStage,
+  grassAt,
+} from '../../src/content/overlay/meadow.js';
 
 const view = (phase, bloomProgress = 0) => ({
   phase,
@@ -34,7 +39,7 @@ describe('flowerStage', () => {
   });
   it('opens flowers gradually and at different moments', () => {
     expect(flowerStage(view('blooming', 0.02), 0, false)).toBe('half');
-    expect(flowerStage(view('blooming', 0.02), 3, false)).toBe('bud');
+    expect(flowerStage(view('blooming', 0.02), 0.2, false)).toBe('bud');
     expect(flowerStage(view('blooming', 0.6), 0, false)).toBe('open');
     expect(flowerStage(view('complete'), 3, false)).toBe('open');
   });
@@ -42,5 +47,34 @@ describe('flowerStage', () => {
     expect(flowerStage(view('complete'), 0, true)).toBe('bud');
     expect(flowerStage(view('blooming', 0.9), 0, true)).toBe('bud');
     expect(flowerStage(view('growing'), 0, true)).toBe('hidden');
+  });
+});
+
+describe('flowerLayout', () => {
+  it('places nine flowers left to right, clear of the edges', () => {
+    const spots = flowerLayout(12345);
+    expect(spots).toHaveLength(FLOWER_COUNT);
+    expect(FLOWER_COUNT).toBe(9);
+    for (let i = 0; i < spots.length; i++) {
+      expect(spots[i].x).toBeGreaterThan(0.02);
+      expect(spots[i].x).toBeLessThan(0.94);
+      if (i > 0) expect(spots[i].x - spots[i - 1].x).toBeGreaterThan(0.02);
+    }
+  });
+  it('is the same for the same seed and differs between seeds', () => {
+    expect(flowerLayout(7)).toEqual(flowerLayout(7));
+    expect(flowerLayout(7).map((s) => s.x)).not.toEqual(flowerLayout(8).map((s) => s.x));
+  });
+  it('keeps sizes, lifts and bloom offsets gentle', () => {
+    for (let seed = 1; seed < 50; seed++) {
+      for (const s of flowerLayout(seed)) {
+        expect(s.size).toBeGreaterThanOrEqual(0.88);
+        expect(s.size).toBeLessThanOrEqual(1.12);
+        expect(s.lift).toBeGreaterThanOrEqual(0);
+        expect(s.lift).toBeLessThanOrEqual(9);
+        expect(s.stagger).toBeLessThan(0.2);
+        expect(['V', 'P']).toContain(s.tint);
+      }
+    }
   });
 });

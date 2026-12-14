@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { createSession, isValidSession, sessionView, timeline } from '../../src/shared/session.js';
-import { MINUTE } from '../../src/shared/constants.js';
+import {
+  createSession,
+  isExpired,
+  isValidSession,
+  sessionView,
+  timeline,
+} from '../../src/shared/session.js';
+import { MINUTE, OVERRUN_LIMIT_MS } from '../../src/shared/constants.js';
 
 const T0 = Date.UTC(2026, 11, 10, 9, 0);
 const make = (minutes, petal = MINUTE) => createSession(T0, minutes * MINUTE, petal, () => 'id-1');
@@ -48,7 +54,7 @@ describe('sessionView', () => {
   it('counts one petal per interval of overrun, capped', () => {
     expect(sessionView(s, T0 + 25 * MINUTE + 59_000).petalCount).toBe(0);
     expect(sessionView(s, T0 + 28 * MINUTE).petalCount).toBe(3);
-    expect(sessionView(s, T0 + 1000 * MINUTE).petalCount).toBe(120);
+    expect(sessionView(s, T0 + 300 * MINUTE).petalCount).toBe(120);
   });
 
   it('clamps progress before the start (clock changes)', () => {
@@ -72,5 +78,20 @@ describe('isValidSession', () => {
     { ...make(25), startAt: Number.NaN },
   ])('rejects %j', (value) => {
     expect(isValidSession(value)).toBe(false);
+  });
+});
+
+describe('expiry', () => {
+  const s = make(25);
+  const end = T0 + 25 * MINUTE;
+  it('keeps a finished session for a while, then lets it go', () => {
+    expect(isExpired(s, end + OVERRUN_LIMIT_MS - 1)).toBe(false);
+    expect(sessionView(s, end + OVERRUN_LIMIT_MS - 1).phase).toBe('complete');
+    expect(isExpired(s, end + OVERRUN_LIMIT_MS)).toBe(true);
+    expect(sessionView(s, end + OVERRUN_LIMIT_MS).phase).toBe('idle');
+    expect(isExpired(null, end + OVERRUN_LIMIT_MS)).toBe(false);
+  });
+  it('schedules the expiry in the timeline', () => {
+    expect(timeline(s).expireAt).toBe(end + OVERRUN_LIMIT_MS);
   });
 });

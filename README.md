@@ -14,12 +14,13 @@ Meadow timer is a general productivity tool. It is not a medical device and is n
 
 1. **Start**: short, pale seafoam grass, see-through.
 2. **Throughout**: the grass grows and turns forest green. Tips stay slightly transparent so text underneath stays readable.
-3. **Halfway**: seven violet and orchid bulbs appear.
+3. **Halfway**: nine violet and orchid bulbs appear, scattered a little differently each session.
 4. **Last five minutes**: the bulbs slowly open into six-petal lilies.
 5. **End**: one soft chime, all flowers open, one gold coin.
 6. **Overrun**: about once a minute a petal drifts onto the grass. Nothing turns red, flashes or wilts.
+7. **Forgotten**: 12 hours after the end the session is cleared (the coin stays) and the label under the lily reads **Start**.
 
-Hover or click the lily in the corner to open the panel (time, time left, presets, custom length, reset, page colours, coins). Numbers only ever appear there.
+Hover or click the lily in the corner to open the panel (time, time left, presets, custom length, reset, hide on this site, coins). Numbers only ever appear there.
 
 ## Install for development (load unpacked)
 
@@ -52,10 +53,11 @@ Click the Meadow icon in the toolbar to open the settings and turn on **Try it q
 - Open a second tab mid-session: it shows the same meadow at the same stage.
 - Visit youtube.com during a session: open flowers fold shut and a short chime plays once. Switching away and back within three minutes stays quiet.
 - Drag the lily somewhere else, reload, resize the window: it stays where you put it and on screen.
-- Panel: Dark on a light site inverts it; the setting is remembered for that site only; a dark site shows a note and is left as is.
-- Click **Reset** under the lily: the session ends, the label shows **Undo** for six seconds.
+- Panel: **Hide on this site** removes Meadow from that site; it stays hidden after a reload and comes back when the site is removed in the settings.
+- Settings: add a light site under **Dark page colours**: it inverts at once; a page that is already dark is left as is.
+- Click **Reset** under the lily: the session ends, the label shows **Undo** for six seconds, then **Start**.
 - Fullscreen a YouTube video: the meadow hides.
-- Settings: add and remove sites, change volume, mute, play both chimes.
+- Settings: add and remove social, hidden and dark sites, change volume, mute, play both chimes.
 
 ## Scripts
 
@@ -81,7 +83,7 @@ SCREENSHOTS_DIR=store/screenshots npm run test:e2e -- screenshots
 2. Run `npm run check` and `npm run test:e2e`.
 3. Run `npm run package` and upload `release/meadow-<version>.zip` in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) (one-time $5 developer registration).
 4. Fill the listing from [`store/listing.md`](store/listing.md): name, descriptions, category, single purpose, permission justifications, privacy answers. Upload the icon, promo tile and screenshots listed there.
-5. Publish the privacy policy: in the repository's **Settings › Pages**, serve `main` from `/docs`. The policy is then at `https://amikhno.github.io/meadow-timer/privacy.html` ([source](docs/privacy.md)).
+5. Publish the privacy policy: in the repository's **Settings › Pages**, choose **Deploy from a branch**, branch `main`, folder `/docs` (no GitHub Actions workflow needed). The policy is then at `https://amikhno.github.io/meadow-timer/privacy.html` ([source](docs/privacy.md)). `docs/.nojekyll` makes Pages serve the files as they are, so `privacy.md` isn't turned into a second `privacy.html`.
 6. Submit for review. Narrow permissions and readable code usually mean a quick review.
 
 ## Architecture
@@ -103,7 +105,8 @@ flowchart LR
 
 - **One source of truth.** The session is stored once, as start and end timestamps (`chrome.storage.local`), never as a ticking counter. Every tab derives its picture from the clock, so all tabs agree and it survives sleep and restarts.
 - **One writer.** Only the service worker starts, resets and completes sessions and awards coins. Tabs render and send requests; every message is validated (`src/shared/messages.js`).
-- **Alarms for moments, CSS for motion.** `chrome.alarms` fire at halfway, bloom and end; the end alarm awards the coin exactly once and plays the chime. Between those, a visible tab re-renders every 15 s and CSS transitions animate the change. Nothing runs per frame, and hidden tabs don't tick at all.
+- **Alarms for moments, CSS for motion.** `chrome.alarms` fire at halfway, bloom and end; the end alarm awards the coin exactly once and plays the chime. Between those, a visible tab re-renders every 15 s and CSS transitions animate the change. Nothing runs per frame, and background tabs, idle pages and sites where Meadow is hidden don't tick at all.
+- **Light on idle pages.** With no session running a page gets only the lily and its label: the panel is built the first time it opens, the flowers and grass blades when a session starts, and the grass becomes a compositor layer only while it grows. On a hidden site nothing is built.
 - **Pure core, thin shells.** Timing, coins, site matching and layout maths are pure functions in `src/shared/`, covered by unit tests. Chrome APIs live at the edges.
 
 ```
@@ -144,10 +147,13 @@ Choices made where the brief left room; all easy to revisit.
 - **Short sessions.** The flowers open over the last five minutes, or the last third of the session if that is shorter (a 15-minute session gets the full five minutes).
 - **The Reset label resets in one click,** then turns into **Undo** for six seconds. Forgiving beats a confirmation dialog.
 - **Overrun in the panel** shows as "Past the end +3:12" in soft lavender, not red. The page itself never shows numbers.
+- **Forgotten sessions end on their own** 12 hours after the end, so a session left running overnight doesn't keep flowers (and "+67:01:18") on every page. The label under the lily then reads **Start** in gold. Longer durations, if ever shown, read as days ("2d 19h").
+- **Coins under the lily** form a small pile centred under it: rows of 4, 3, 2 and 1 (10 coins), then "+N".
 - **Flowers keep their petals.** Fallen petals drift from the flowers, but the flowers stay full: bare stems would read as wilting. Petals on the grass are capped at 120 (two hours) to keep the page light.
 - **Site chime:** plays when a tab on a listed site becomes visible during a session, then stays quiet for that site for three minutes, so flipping between tabs doesn't chime each time. Ordinary tab switches never make a sound. Flowers fold shut a moment after the page appears, so the fold itself is visible.
 - **The end chime** is two soft strikes (C6, then E6) on a modelled glass/metal bar with inharmonic partials, about 2 s of ring. The site chime is a single, quieter, 0.5 s strike. The default volume is 35%.
-- **Dark page colours** use `invert(1) hue-rotate(180deg)` on the page, with photos, video, canvas and iframes inverted back. A page counts as already dark when its background's relative luminance is under 0.2. The overlay is drawn in the browser's top layer, outside that filter, so its colours stay exact.
+- **Dark page colours** live in the settings rather than the panel, so the panel stays about the timer (and the store's single-purpose rule stays easy to meet). They use `invert(1) hue-rotate(180deg)` on the page, with photos, video, canvas and iframes inverted back. A page counts as already dark when its background's relative luminance is under 0.2. The overlay is drawn in the browser's top layer, outside that filter, so its colours stay exact.
+- **Hide on this site** is one click in the panel and has no confirmation; the settings list the hidden sites to bring Meadow back. Hidden, dark and social sites all match subdomains (`google.com` covers `meet.google.com`).
 - **Toolbar icon** opens the settings page; there is no popup, so nothing new to learn.
 - **Reduced motion.** With the operating system's "Reduce motion" on, changes apply without transitions and petals appear in place.
 - **Keyboard.** The lily is a button: Enter or Space opens the panel, arrow keys move it (Shift for bigger steps), Escape closes the panel.

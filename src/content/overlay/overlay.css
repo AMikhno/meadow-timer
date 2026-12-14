@@ -65,6 +65,10 @@
   transition:
     transform var(--grow) linear,
     opacity var(--grow) linear;
+}
+
+/* A compositor layer only while the grass is actually growing. */
+.meadow[data-state='active'] .grass {
   will-change: transform;
 }
 
@@ -89,7 +93,7 @@
   height: 39px;
   margin-left: -15px;
   transform-origin: 50% 100%;
-  transform: rotate(var(--lean, 0deg));
+  transform: rotate(var(--lean, 0deg)) scale(var(--size, 1));
   transition:
     opacity 8s ease,
     transform 8s ease;
@@ -102,10 +106,17 @@
 
 .flower[data-stage='hidden'] {
   opacity: 0;
-  transform: translateY(10px) scale(0.6) rotate(var(--lean, 0deg));
+  transform: translateY(10px) rotate(var(--lean, 0deg)) scale(calc(var(--size, 1) * 0.6));
 }
 
-/* Petals rotate about the flower centre (0,0 in the flower's viewBox). */
+/* The head (petals and stamens) turns about the flower centre, (0,0) in the viewBox. */
+.twist {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transform: rotate(var(--twist, 0deg));
+}
+
+/* Petals rotate about the flower centre too. */
 .petal {
   transform-box: view-box;
   transform-origin: 0 0;
@@ -117,41 +128,41 @@
   opacity: 1;
 }
 
-/* Bud: all petals stacked upright and slightly smaller. */
+/* Bud: all petals stacked upright into one plump bulb. */
 .flower[data-stage='hidden'] .petal,
 .flower[data-stage='bud'] .petal {
-  transform: rotate(0deg) scale(0.78);
+  transform: rotate(0deg) scale(1.01);
 }
 
 /* Half open: petals fanned like a tulip. */
 .flower[data-stage='half'] .p0 {
-  transform: rotate(0deg) scale(0.95);
+  transform: rotate(0deg) scale(1);
 }
 .flower[data-stage='half'] .p1 {
-  transform: rotate(26deg) scale(0.95);
+  transform: rotate(26deg) scale(1);
 }
 .flower[data-stage='half'] .p2 {
-  transform: rotate(-26deg) scale(0.95);
+  transform: rotate(-26deg) scale(1);
 }
 .flower[data-stage='half'] .p3 {
-  transform: rotate(14deg) scale(0.9);
+  transform: rotate(14deg) scale(0.96);
 }
 .flower[data-stage='half'] .p4 {
-  transform: rotate(-14deg) scale(0.9);
+  transform: rotate(-14deg) scale(0.96);
 }
 .flower[data-stage='half'] .p5 {
-  transform: rotate(0deg) scale(0.85);
+  transform: rotate(0deg) scale(0.92);
 }
 
-/* Open: six-petal lily star. */
+/* Open: six-petal lily star, three outer petals and three slightly smaller inner ones. */
 .flower[data-stage='open'] .p0 {
   transform: rotate(0deg);
 }
 .flower[data-stage='open'] .p1 {
-  transform: rotate(60deg);
+  transform: rotate(60deg) scale(0.86);
 }
 .flower[data-stage='open'] .p2 {
-  transform: rotate(-60deg);
+  transform: rotate(-60deg) scale(0.86);
 }
 .flower[data-stage='open'] .p3 {
   transform: rotate(120deg);
@@ -160,7 +171,7 @@
   transform: rotate(-120deg);
 }
 .flower[data-stage='open'] .p5 {
-  transform: rotate(180deg);
+  transform: rotate(180deg) scale(0.86);
 }
 
 .flower:not([data-stage='open']) .stamens {
@@ -247,12 +258,40 @@
   background: rgba(64, 34, 95, 0.95);
 }
 
+/* No session running: the label invites starting one. */
+.reset-pill.start-cue {
+  background: rgba(227, 178, 60, 0.92);
+  color: #2b1745;
+}
+
+.reset-pill.start-cue:hover {
+  background: #edc256;
+}
+
+/* Today's coins as a small pile, centred under the flower: rows of up to
+   4, 3, 2 and 1 coins, bottom row first, each row resting on the one below. */
 .corner-coins {
+  position: relative;
   display: flex;
+  flex-direction: column-reverse;
   align-items: center;
-  gap: 3px;
-  margin-top: 2px;
-  min-height: 14px;
+  margin-top: 3px;
+}
+
+.coin-row {
+  display: flex;
+  gap: 1px;
+}
+
+.coin-row + .coin-row {
+  margin-bottom: -7px;
+}
+
+.corner-coins .coin-more {
+  position: absolute;
+  left: 100%;
+  bottom: 3px;
+  margin-left: 3px;
 }
 
 .coin {
@@ -486,35 +525,6 @@
 .outline:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-.segmented {
-  display: flex;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.22);
-}
-
-.seg {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: none;
-  background: transparent;
-  font-weight: 600;
-  font-size: 13px;
-  color: var(--muted) !important;
-}
-
-.seg[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.14);
-  color: var(--ink) !important;
-}
-
-.hint {
-  margin: -8px 0 0;
-  font-size: 12px;
-  color: var(--muted);
 }
 
 .stats {

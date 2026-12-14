@@ -6,6 +6,12 @@ import { expect, test, waitForOverlay } from './fixtures.js';
 
 const overlay = (page, selector) => page.locator(`meadow-timer-overlay ${selector}`);
 
+/** Local calendar day, as the coin ledger keys it. */
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 test.describe('overlay', () => {
   test('shows only the menu flower when no session is running', async ({ context, server }) => {
     const page = await context.newPage();
@@ -13,6 +19,25 @@ test.describe('overlay', () => {
     await waitForOverlay(page);
     await expect(overlay(page, '.menu-flower')).toBeVisible();
     await expect(overlay(page, '.meadow')).toHaveAttribute('data-state', 'idle');
+    // The label under the flower invites starting a session and opens the menu.
+    await expect(overlay(page, '.reset-pill')).toHaveText('Start');
+    await overlay(page, '.reset-pill').click();
+    await expect(overlay(page, '.panel')).toBeVisible();
+  });
+
+  test('a session forgotten for over 12 hours is cleared and shows as idle', async ({
+    context,
+    server,
+    meadow,
+  }) => {
+    await meadow.setSession(25, 25 + 13 * 60);
+    const page = await context.newPage();
+    await page.goto(server.url('light.html'));
+    await waitForOverlay(page);
+    await expect(overlay(page, '.meadow')).toHaveAttribute('data-state', 'idle');
+    await expect(overlay(page, '.reset-pill')).toHaveText('Start');
+    await overlay(page, '.menu-flower').click();
+    await expect(overlay(page, '.panel')).toContainText('No session');
   });
 
   test('grass, flowers and petals never catch clicks', async ({ context, server, meadow }) => {
@@ -71,6 +96,7 @@ test.describe('menu panel', () => {
     expect(alarms.map((a) => a.name).sort()).toEqual([
       'meadow/bloom',
       'meadow/end',
+      'meadow/expire',
       'meadow/halfway',
     ]);
 
@@ -171,6 +197,19 @@ test.describe('coins', () => {
     expect(Object.values((await meadow.get()).coins)).toEqual([1]);
   });
 
+  test('coins pile up centred under the flower', async ({ context, server, meadow }) => {
+    const page = await context.newPage();
+    await page.goto(server.url('light.html'));
+    await waitForOverlay(page);
+    // Coins pile up under the flower: a row of four, then two on top, centred.
+    await meadow.set({ coins: { [todayKey()]: 6 } });
+    await expect(overlay(page, '.corner-coins .coin-row')).toHaveCount(2);
+    const flower = await overlay(page, '.menu-flower').boundingBox();
+    const pile = await overlay(page, '.corner-coins').boundingBox();
+    if (!flower || !pile) throw new Error('no flower or pile');
+    expect(Math.abs(flower.x + flower.width / 2 - (pile.x + pile.width / 2))).toBeLessThan(1.5);
+  });
+
   test('resetting before the end earns nothing', async ({ context, server, meadow }) => {
     await meadow.setSession(25, 10);
     const page = await context.newPage();
@@ -215,26 +254,29 @@ test.describe('social media sites', () => {
 });
 
 test.describe('page colours', () => {
-  test('Dark inverts a light page and is remembered per site', async ({
+  test('a site set to Dark in the settings is shown inverted', async ({
     context,
     server,
     meadow,
   }) => {
+    await meadow.set({ darkSites: { localhost: true } });
     const page = await context.newPage();
     await page.goto(server.url('light.html'));
     await waitForOverlay(page);
+    await expect(page.locator('#meadow-timer-page-colours')).toHaveCount(1);
+    // The panel has no colour switch any more: it lives in the settings.
     await overlay(page, '.menu-flower').click();
-    await page.locator('meadow-timer-overlay .seg').filter({ hasText: 'Dark' }).click();
-    await expect(page.locator('#meadow-timer-page-colours')).toHaveCount(1);
-    expect((await meadow.get()).darkSites).toEqual({ localhost: true });
-
-    await page.reload();
-    await waitForOverlay(page);
-    await expect(page.locator('#meadow-timer-page-colours')).toHaveCount(1);
+    await expect(overlay(page, '.panel')).not.toContainText('Dark');
 
     // A different site keeps its original colours.
-    await page.goto(server.url('light.html', 'other.localhost'));
+    await page.goto(server.url('light.html', '127.0.0.1'));
     await waitForOverlay(page);
+    await expect(page.locator('#meadow-timer-page-colours')).toHaveCount(0);
+
+    // Turning it off applies without a reload.
+    await page.goto(server.url('light.html'));
+    await waitForOverlay(page);
+    await meadow.set({ darkSites: {} });
     await expect(page.locator('#meadow-timer-page-colours')).toHaveCount(0);
   });
 
@@ -244,8 +286,50 @@ test.describe('page colours', () => {
     await page.goto(server.url('dark.html'));
     await waitForOverlay(page);
     await expect(page.locator('#meadow-timer-page-colours')).toHaveCount(0);
+  });
+});
+
+test.describe('hide on this site', () => {
+  test('hides everything on the site until it is shown again', async ({
+    context,
+    server,
+    meadow,
+  }) => {
+    await meadow.setSession(25, 14);
+    const page = await context.newPage();
+    await page.goto(server.url('light.html'));
+    await waitForOverlay(page);
     await overlay(page, '.menu-flower').click();
-    await expect(overlay(page, '.hint')).toBeVisible();
+    await overlay(page, '.outline').filter({ hasText: 'Hide on this site' }).click();
+    await expect(page.locator('meadow-timer-overlay')).toHaveCount(0);
+    expect((await meadow.get()).hiddenSites).toEqual({ localhost: true });
+
+    // Still hidden after a reload; other sites are unaffected.
+    await page.reload();
+    await page.waitForTimeout(500);
+    await expect(page.locator('meadow-timer-overlay')).toHaveCount(0);
+    const other = await context.newPage();
+    await other.goto(server.url('light.html', '127.0.0.1'));
+    await waitForOverlay(other);
+
+    // Removing it from the list (as the settings page does) brings it back at once.
+    await meadow.set({ hiddenSites: {} });
+    await expect(page.locator('meadow-timer-overlay .menu-flower')).toBeVisible();
+    await expect(page.locator('meadow-timer-overlay .flower').first()).toHaveAttribute(
+      'data-stage',
+      'bud',
+    );
+  });
+
+  test('idle pages carry no panel, flowers or grass until needed', async ({ context, server }) => {
+    const page = await context.newPage();
+    await page.goto(server.url('light.html'));
+    await waitForOverlay(page);
+    await expect(overlay(page, '.panel')).toHaveCount(0);
+    await expect(overlay(page, '.flower')).toHaveCount(0);
+    expect(await overlay(page, '.grass path.back').getAttribute('d')).toBeNull();
+    await overlay(page, '.menu-flower').click();
+    await expect(overlay(page, '.panel')).toBeVisible();
   });
 });
 
@@ -257,15 +341,36 @@ test.describe('options page', () => {
     await expect(page.locator('#site-list li')).toHaveCount(7);
 
     await page.fill('#site-input', 'https://www.News.ycombinator.com/item?id=1');
-    await page.click('button[type=submit]');
+    await page.click('#site-form button[type=submit]');
     await expect(page.locator('#site-list')).toContainText('news.ycombinator.com');
 
     await page.fill('#site-input', 'not a site');
-    await page.click('button[type=submit]');
+    await page.click('#site-form button[type=submit]');
     await expect(page.locator('#site-error')).toBeVisible();
 
     await page.click('button[aria-label="Remove tiktok.com"]');
     await expect(page.locator('#site-list li')).toHaveCount(7);
     await expect(page.locator('#site-list')).not.toContainText('tiktok.com');
+  });
+
+  test('edits the hidden and dark site lists', async ({ context, worker, meadow }) => {
+    const extensionId = new URL(worker.url()).host;
+    const page = await context.newPage();
+    await page.goto(`chrome-extension://${extensionId}/options/options.html`);
+    await expect(page.locator('#hidden-empty')).toBeVisible();
+
+    await page.fill('#hidden-input', 'https://meet.google.com/abc-defg-hij');
+    await page.click('#hidden-form button[type=submit]');
+    await expect(page.locator('#hidden-list')).toContainText('meet.google.com');
+    await page.fill('#dark-input', 'en.wikipedia.org');
+    await page.click('#dark-form button[type=submit]');
+    await expect(page.locator('#dark-list')).toContainText('en.wikipedia.org');
+    const stored = await meadow.get();
+    expect(stored.hiddenSites).toEqual({ 'meet.google.com': true });
+    expect(stored.darkSites).toEqual({ 'en.wikipedia.org': true });
+
+    await page.click('button[aria-label="Show Meadow on meet.google.com again"]');
+    await expect(page.locator('#hidden-list li')).toHaveCount(0);
+    await expect(page.locator('#hidden-empty')).toBeVisible();
   });
 });

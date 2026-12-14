@@ -18,8 +18,12 @@ import { el } from './dom.js';
 const DRAG_THRESHOLD_PX = 4;
 const HOVER_OPEN_MS = 180;
 const HOVER_CLOSE_MS = 380;
-const MAX_CORNER_COINS = 5;
+/** Rows of the coin pile under the flower, bottom row first. */
+const PILE_ROWS = Object.freeze([4, 3, 2, 1]);
+const MAX_CORNER_COINS = PILE_ROWS.reduce((a, b) => a + b, 0);
+const CORNER_COIN_PX = 18;
 const MAX_PANEL_COINS = 8;
+const PANEL_COIN_PX = 23;
 const WEEKDAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const KEY_NUDGE_PX = 16;
 
@@ -30,8 +34,6 @@ const KEY_NUDGE_PX = 16;
  * @property {number} now
  * @property {number} coinsToday
  * @property {{ days: { count: number, isToday: boolean, isFuture: boolean }[], total: number }} week
- * @property {boolean} dark          Page colours set to Dark for this site.
- * @property {boolean} pageIsDark    The page is dark on its own, so Dark has no effect.
  * @property {boolean} debug         Show the 2-minute test session.
  * @property {import('../../shared/geometry.js').MenuPosition | null} position
  */
@@ -41,7 +43,7 @@ const KEY_NUDGE_PX = 16;
  * @property {(minutes: number | 'debug') => void} start
  * @property {() => Promise<string | null>} reset   Resolves with the id of the session that was reset.
  * @property {(sessionId: string) => void} undoReset
- * @property {(dark: boolean) => void} setDark
+ * @property {() => void} hideHere   Hide Meadow on this site (shown again from the settings).
  * @property {() => void} openOptions
  * @property {(pos: import('../../shared/geometry.js').MenuPosition) => void} move
  * @property {() => MenuModel} model  Fresh model, used for the panel's live clock.
@@ -69,8 +71,11 @@ export class Menu {
     this.dragging = false;
     this.suppressClick = false; // the click that ends a drag must not toggle the panel
 
-    this.ui = { ...createWidget(), ...createPanel() };
-    parent.append(this.ui.widget, this.ui.panel);
+    this.parent = parent;
+    this.ui = createWidget();
+    /** @type {ReturnType<typeof createPanel> | null} Built the first time it opens. */
+    this.panelUi = null;
+    parent.append(this.ui.widget);
     this.bindEvents();
   }
 
@@ -80,16 +85,7 @@ export class Menu {
 
   bindEvents() {
     const fb = this.ui.flowerButton;
-
-    // Hover intent (mouse only; touch and pen use click).
-    for (const target of [this.ui.widget, this.ui.panel]) {
-      target.addEventListener('pointerenter', (e) => {
-        if (e.pointerType === 'mouse' && !this.dragging) this.scheduleHover(true);
-      });
-      target.addEventListener('pointerleave', (e) => {
-        if (e.pointerType === 'mouse') this.scheduleHover(false);
-      });
-    }
+    this.bindHover(this.ui.widget);
 
     // Drag vs click on the flower.
     fb.addEventListener('pointerdown', (e) => this.onPointerDown(e));
@@ -105,33 +101,56 @@ export class Menu {
     fb.addEventListener('keydown', (e) => this.onFlowerKey(e));
 
     this.ui.resetPill.addEventListener('click', () => void this.onResetPill());
+  }
 
-    for (const button of this.ui.presetButtons) {
+  /** Hover intent (mouse only; touch and pen use click). @param {HTMLElement} target */
+  bindHover(target) {
+    target.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse' && !this.dragging) this.scheduleHover(true);
+    });
+    target.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse') this.scheduleHover(false);
+    });
+  }
+
+  /**
+   * Build the panel on first use, so pages where it is never opened don't pay
+   * for its DOM.
+   */
+  ensurePanel() {
+    if (this.panelUi) return this.panelUi;
+    const p = createPanel();
+    this.panelUi = p;
+    this.parent.append(p.panel);
+    this.bindHover(p.panel);
+
+    for (const button of p.presetButtons) {
       button.addEventListener('click', () => this.actions.start(Number(button.dataset.minutes)));
     }
-    this.ui.debugButton.addEventListener('click', () => this.actions.start('debug'));
-    this.ui.startButton.addEventListener('click', () => this.startCustom());
-    this.ui.customInput.addEventListener('keydown', (e) => {
+    p.debugButton.addEventListener('click', () => this.actions.start('debug'));
+    p.startButton.addEventListener('click', () => this.startCustom());
+    p.customInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') this.startCustom();
     });
-    this.ui.customInput.addEventListener('input', () =>
-      this.ui.customInput.removeAttribute('aria-invalid'),
-    );
-    this.ui.resetButton.addEventListener('click', () => void this.actions.reset());
-    this.ui.originalButton.addEventListener('click', () => this.actions.setDark(false));
-    this.ui.darkButton.addEventListener('click', () => this.actions.setDark(true));
-    this.ui.optionsLink.addEventListener('click', () => this.actions.openOptions());
+    p.customInput.addEventListener('input', () => p.customInput.removeAttribute('aria-invalid'));
+    p.resetButton.addEventListener('click', () => void this.actions.reset());
+    p.hideButton.addEventListener('click', () => {
+      this.setOpen(false);
+      this.actions.hideHere();
+    });
+    p.optionsLink.addEventListener('click', () => this.actions.openOptions());
 
-    this.ui.panel.addEventListener('keydown', (e) => {
+    p.panel.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         this.setOpen(false);
-        fb.focus();
+        this.ui.flowerButton.focus();
       }
     });
     // Keep pages' own keyboard shortcuts from firing while typing in the panel.
     for (const type of ['keydown', 'keyup', 'keypress']) {
-      this.ui.panel.addEventListener(type, (e) => e.stopPropagation());
+      p.panel.addEventListener(type, (e) => e.stopPropagation());
     }
+    return p;
   }
 
   /**
@@ -151,7 +170,7 @@ export class Menu {
       !entering &&
       this.open &&
       !this.pinned &&
-      !this.ui.panel.contains(this.ui.panel.ownerDocument.activeElement)
+      !this.panelUi?.panel.contains(this.panelUi.panel.ownerDocument.activeElement)
     ) {
       this.hoverTimer = setTimeout(() => this.setOpen(false), HOVER_CLOSE_MS);
     }
@@ -167,7 +186,8 @@ export class Menu {
     if (open === this.open) return;
     this.open = open;
     this.ui.flowerButton.setAttribute('aria-expanded', String(open));
-    this.ui.panel.hidden = !open;
+    if (open) this.ensurePanel();
+    if (this.panelUi) this.panelUi.panel.hidden = !open;
     clearInterval(this.clockTimer);
     if (open) {
       this.render(this.actions.model());
@@ -253,22 +273,36 @@ export class Menu {
   /** @param {{ sessionId: string, timer: ReturnType<typeof setTimeout> } | null} undo */
   setUndo(undo) {
     this.undo = undo;
-    this.ui.resetPill.textContent = undo ? 'Undo' : 'Reset';
-    this.ui.resetPill.setAttribute('aria-label', undo ? 'Undo reset' : 'Reset session');
+    this.renderPill();
+  }
+
+  /** The label under the flower: Undo right after a reset, Reset while a session runs, otherwise Start. */
+  renderPill() {
+    const pill = this.ui.resetPill;
+    const idle = !this.undo && !this.model?.session;
+    const [text, label] = this.undo
+      ? ['Undo', 'Undo reset']
+      : idle
+        ? ['Start', 'Start a session: open the menu']
+        : ['Reset', 'Reset session'];
+    if (pill.textContent !== text) pill.textContent = text;
+    pill.setAttribute('aria-label', label);
+    pill.classList.toggle('start-cue', idle);
   }
 
   startCustom() {
-    const minutes = Number(this.ui.customInput.value);
+    const input = this.ensurePanel().customInput;
+    const minutes = Number(input.value);
     if (
       !Number.isInteger(minutes) ||
       minutes < MIN_SESSION_MINUTES ||
       minutes > MAX_SESSION_MINUTES
     ) {
-      this.ui.customInput.setAttribute('aria-invalid', 'true');
-      this.ui.customInput.focus();
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
       return;
     }
-    this.ui.customInput.value = '';
+    input.value = '';
     this.actions.start(minutes);
   }
 
@@ -296,14 +330,16 @@ export class Menu {
   }
 
   positionPanel() {
+    if (!this.panelUi) return;
+    const el = this.panelUi.panel;
     const anchor = this.ui.flowerButton.getBoundingClientRect();
-    const panel = { width: this.ui.panel.offsetWidth, height: this.ui.panel.offsetHeight };
+    const panel = { width: el.offsetWidth, height: el.offsetHeight };
     const { left, top } = placePanel(anchor, panel, {
       width: window.innerWidth,
       height: window.innerHeight,
     });
-    this.ui.panel.style.left = `${left}px`;
-    this.ui.panel.style.top = `${top}px`;
+    el.style.left = `${left}px`;
+    el.style.top = `${top}px`;
   }
 
   // -------------------------------------------------------------------------
@@ -321,53 +357,48 @@ export class Menu {
       this.applyPosition(this.position);
     }
 
-    this.renderCoins(this.ui.cornerCoins, model.coinsToday, MAX_CORNER_COINS, 14);
+    this.renderCoinPile(model.coinsToday);
     this.ui.widget.classList.toggle('has-session', Boolean(model.session));
-    if (!model.session && this.undo === null)
-      this.ui.resetPill.setAttribute('aria-label', 'Reset session (no session running)');
-    else if (this.undo === null) this.ui.resetPill.setAttribute('aria-label', 'Reset session');
+    this.renderPill();
 
-    if (!this.open) return;
+    if (!this.open || !this.panelUi) return;
+    const p = this.panelUi;
 
     const { view, session } = model;
-    this.ui.nowValue.textContent = formatClock(new Date(model.now));
+    p.nowValue.textContent = formatClock(new Date(model.now));
     if (!session) {
-      this.ui.leftLabel.textContent = 'No session';
-      this.ui.leftValue.textContent = '—';
-      this.ui.leftValue.className = 'big-number dim';
+      p.leftLabel.textContent = 'No session';
+      p.leftValue.textContent = '—';
+      p.leftValue.className = 'big-number dim';
     } else if (view.phase === 'complete') {
-      this.ui.leftLabel.textContent = 'Past the end';
-      this.ui.leftValue.textContent = `+${formatDuration(view.overrunMs)}`;
-      this.ui.leftValue.className = 'big-number lavender';
+      p.leftLabel.textContent = 'Past the end';
+      p.leftValue.textContent = `+${formatDuration(view.overrunMs)}`;
+      p.leftValue.className = 'big-number lavender';
     } else {
-      this.ui.leftLabel.textContent = 'Left in session';
-      this.ui.leftValue.textContent = formatDuration(view.remainingMs);
-      this.ui.leftValue.className = 'big-number gold';
+      p.leftLabel.textContent = 'Left in session';
+      p.leftValue.textContent = formatDuration(view.remainingMs);
+      p.leftValue.className = 'big-number gold';
     }
 
     const activeMinutes = session ? Math.round((session.endAt - session.startAt) / MINUTE) : null;
-    for (const button of this.ui.presetButtons) {
+    for (const button of p.presetButtons) {
       button.classList.toggle('active', Number(button.dataset.minutes) === activeMinutes);
     }
-    this.ui.debugButton.hidden = !model.debug;
-    this.ui.presets.classList.toggle('with-debug', model.debug);
-    this.ui.resetButton.disabled = !session;
-
-    this.ui.originalButton.setAttribute('aria-pressed', String(!model.dark));
-    this.ui.darkButton.setAttribute('aria-pressed', String(model.dark));
-    this.ui.darkHint.hidden = !(model.dark && model.pageIsDark);
+    p.debugButton.hidden = !model.debug;
+    p.presets.classList.toggle('with-debug', model.debug);
+    p.resetButton.disabled = !session;
 
     if (model.coinsToday === 0) {
-      this.ui.todayCoins.replaceChildren(el('span', { class: 'dim small' }, ['No coins yet']));
+      p.todayCoins.replaceChildren(el('span', { class: 'dim small' }, ['No coins yet']));
     } else {
-      this.renderCoins(this.ui.todayCoins, model.coinsToday, MAX_PANEL_COINS, 18);
+      this.renderCoins(p.todayCoins, model.coinsToday, MAX_PANEL_COINS, PANEL_COIN_PX);
     }
-    this.ui.todayCoins.setAttribute('aria-label', `${model.coinsToday} coins today`);
-    this.ui.weekTotal.textContent = String(model.week.total);
-    this.ui.weekSummary.textContent = ` coins. ${model.week.days.map((d, i) => `${WEEKDAY_LABELS[i]} ${d.count}`).join(', ')}`;
+    p.todayCoins.setAttribute('aria-label', `${model.coinsToday} coins today`);
+    p.weekTotal.textContent = String(model.week.total);
+    p.weekSummary.textContent = ` coins. ${model.week.days.map((d, i) => `${WEEKDAY_LABELS[i]} ${d.count}`).join(', ')}`;
     const max = Math.max(1, ...model.week.days.map((d) => d.count));
     model.week.days.forEach((day, i) => {
-      const bar = this.ui.weekBars[i];
+      const bar = p.weekBars[i];
       bar.style.height = `${day.count ? Math.max(8, Math.round((day.count / max) * 30)) : 4}px`;
       bar.classList.toggle('filled', day.count > 0);
       bar.classList.toggle('today', day.isToday);
@@ -386,13 +417,29 @@ export class Menu {
     if (container.dataset.count === String(count)) return;
     container.dataset.count = String(count);
     container.replaceChildren();
-    const shown = Math.min(count, max);
-    for (let i = 0; i < shown; i++) {
-      const coin = el('span', { class: 'coin' });
-      coin.innerHTML = coinSvg(size);
-      container.append(coin);
-    }
+    for (let i = 0; i < Math.min(count, max); i++) container.append(makeCoin(size));
     if (count > max) container.append(el('span', { class: 'coin-more' }, [`+${count - max}`]));
+  }
+
+  /** Today's coins as a pile under the flower. @param {number} count */
+  renderCoinPile(count) {
+    const container = this.ui.cornerCoins;
+    if (container.dataset.count === String(count)) return;
+    container.dataset.count = String(count);
+    container.replaceChildren();
+    // Column-reverse: the first row is the bottom one.
+    for (const n of coinPileRows(count)) {
+      container.append(
+        el(
+          'div',
+          { class: 'coin-row' },
+          Array.from({ length: n }, () => makeCoin(CORNER_COIN_PX)),
+        ),
+      );
+    }
+    if (count > MAX_CORNER_COINS) {
+      container.append(el('span', { class: 'coin-more' }, [`+${count - MAX_CORNER_COINS}`]));
+    }
   }
 
   destroy() {
@@ -400,6 +447,31 @@ export class Menu {
     clearTimeout(this.hoverTimer);
     if (this.undo) clearTimeout(this.undo.timer);
   }
+}
+
+/**
+ * How many coins go in each row of the pile, bottom row first: fill a row of
+ * 4, then 3 on top of it, then 2, then 1. E.g. 6 coins → [4, 2].
+ * @param {number} count
+ * @returns {number[]}
+ */
+export function coinPileRows(count) {
+  const rows = [];
+  let left = Math.max(0, Math.min(count, MAX_CORNER_COINS));
+  for (const capacity of PILE_ROWS) {
+    if (left <= 0) break;
+    const n = Math.min(capacity, left);
+    rows.push(n);
+    left -= n;
+  }
+  return rows;
+}
+
+/** @param {number} size */
+function makeCoin(size) {
+  const coin = el('span', { class: 'coin' });
+  coin.innerHTML = coinSvg(size);
+  return coin;
 }
 
 // ---------------------------------------------------------------------------
@@ -474,19 +546,15 @@ function createPanel() {
   ]);
 
   const resetButton = el('button', { class: 'outline', type: 'button' }, ['Reset session']);
-  const originalButton = el('button', { class: 'seg', type: 'button', 'aria-pressed': 'true' }, [
-    'Original',
-  ]);
-  const darkButton = el('button', { class: 'seg', type: 'button', 'aria-pressed': 'false' }, [
-    'Dark',
-  ]);
-  const segmented = el('div', { class: 'segmented', role: 'group', 'aria-label': 'Page colours' }, [
-    originalButton,
-    darkButton,
-  ]);
-  const darkHint = el('p', { class: 'hint', hidden: '' }, [
-    'This page is already dark, so it stays as it is.',
-  ]);
+  const hideButton = el(
+    'button',
+    {
+      class: 'outline',
+      type: 'button',
+      title: 'Show it here again from Meadow’s settings (toolbar icon).',
+    },
+    ['Hide on this site'],
+  );
 
   const todayCoins = el('span', { class: 'today-coins' });
   const weekTotal = el('span', { class: 'gold-strong' });
@@ -507,7 +575,7 @@ function createPanel() {
     ]),
   ]);
 
-  const optionsLink = el('button', { class: 'link', type: 'button' }, ['Edit social media sites']);
+  const optionsLink = el('button', { class: 'link', type: 'button' }, ['Settings']);
 
   const panel = el(
     'div',
@@ -526,8 +594,7 @@ function createPanel() {
         presets,
         custom,
       ]),
-      el('div', { class: 'actions' }, [resetButton, segmented]),
-      darkHint,
+      el('div', { class: 'actions' }, [resetButton, hideButton]),
       stats,
       optionsLink,
     ],
@@ -542,9 +609,7 @@ function createPanel() {
     customInput,
     startButton,
     resetButton,
-    originalButton,
-    darkButton,
-    darkHint,
+    hideButton,
     todayCoins,
     weekTotal,
     weekBars,

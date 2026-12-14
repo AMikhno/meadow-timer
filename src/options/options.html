@@ -60,13 +60,49 @@
         </div>
       </section>
 
-      <section class="card" aria-labelledby="dark-title">
-        <h2 id="dark-title">Page colours</h2>
+      <section class="card" aria-labelledby="hidden-title">
+        <h2 id="hidden-title">Hidden on these sites</h2>
         <p class="lead">
-          Sites you switched to Dark from the panel. Remove one to show it in its original colours.
+          Meadow doesn’t draw anything on these sites, for example video calls or editors where the
+          bottom of the page matters. Hide a site from the panel (“Hide on this site”) or add it
+          here; remove it to show Meadow there again. Subdomains count too.
         </p>
-        <ul id="dark-list" class="chips"></ul>
-        <p id="dark-empty" class="empty">No sites are set to Dark.</p>
+        <ul id="hidden-list" class="chips" aria-live="polite"></ul>
+        <p id="hidden-empty" class="empty">Meadow is shown on every site.</p>
+        <form id="hidden-form" class="inline-form" novalidate>
+          <label for="hidden-input" class="visually-hidden">Site to hide Meadow on</label>
+          <input
+            id="hidden-input"
+            type="text"
+            placeholder="e.g. meet.google.com"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="submit" class="secondary">Hide on site</button>
+        </form>
+        <p id="hidden-error" class="error" role="alert" hidden></p>
+      </section>
+
+      <section class="card" aria-labelledby="dark-title">
+        <h2 id="dark-title">Dark page colours</h2>
+        <p class="lead">
+          Show bright websites in dark colours, site by site. Photos and videos keep their colours,
+          and pages that are already dark are left as they are. Subdomains count too.
+        </p>
+        <ul id="dark-list" class="chips" aria-live="polite"></ul>
+        <p id="dark-empty" class="empty">No sites are shown in dark colours.</p>
+        <form id="dark-form" class="inline-form" novalidate>
+          <label for="dark-input" class="visually-hidden">Site to show in dark colours</label>
+          <input
+            id="dark-input"
+            type="text"
+            placeholder="e.g. en.wikipedia.org"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="submit" class="secondary">Make dark</button>
+        </form>
+        <p id="dark-error" class="error" role="alert" hidden></p>
       </section>
 
       <section class="card" aria-labelledby="test-title">

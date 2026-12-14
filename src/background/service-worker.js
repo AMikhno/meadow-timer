@@ -2,7 +2,7 @@
  * Background service worker: the single writer of session and coin state.
  *
  * - Starts and resets sessions on request from the panel.
- * - Schedules chrome.alarms for the halfway, bloom and end moments. Tabs work
+ * - Schedules chrome.alarms for the halfway, bloom, end and expiry moments. Tabs work
  *   out the visuals from timestamps themselves; an alarm only nudges every tab
  *   to re-render at the exact moment (via a storage write) and, at the end,
  *   awards the coin and plays the chime.
@@ -21,7 +21,7 @@ import {
   STORAGE_KEYS,
   UNDO_WINDOW_MS,
 } from '../shared/constants.js';
-import { createSession, isValidSession, timeline } from '../shared/session.js';
+import { createSession, isExpired, isValidSession, timeline } from '../shared/session.js';
 import { addCoin } from '../shared/coins.js';
 import { matchesSite, siteKey } from '../shared/sites.js';
 import { isBackgroundMessage } from '../shared/messages.js';
@@ -182,12 +182,13 @@ function safeHostname(url) {
 
 /** @param {Session} session */
 async function scheduleAlarms(session) {
-  const { halfwayAt, bloomAt, endAt } = timeline(session);
+  const { halfwayAt, bloomAt, endAt, expireAt } = timeline(session);
   const now = Date.now();
   for (const [name, when] of /** @type {const} */ ([
     [ALARMS.HALFWAY, halfwayAt],
     [ALARMS.BLOOM, bloomAt],
     [ALARMS.END, endAt],
+    [ALARMS.EXPIRE, expireAt],
   ])) {
     if (when > now) await chrome.alarms.create(name, { when });
   }
@@ -200,6 +201,8 @@ async function onAlarm(name) {
   if (name === ALARMS.END) {
     // After a long sleep the alarm fires on wake; a chime hours late would only startle.
     await completeSession(session, { chime: Date.now() - session.endAt < LATE_CHIME_LIMIT_MS });
+  } else if (name === ALARMS.EXPIRE) {
+    await expireSession(session);
   } else if (name === ALARMS.HALFWAY || name === ALARMS.BLOOM) {
     // Touch the session so every open tab re-renders right at this moment.
     await chrome.storage.local.set({ [STORAGE_KEYS.session]: { ...session } });
@@ -220,6 +223,16 @@ async function completeSession(session, { chime }) {
 }
 
 /**
+ * Clear a session that ran long past its end (the coin is kept).
+ * @param {Session} session
+ */
+async function expireSession(session) {
+  if (!isExpired(session, Date.now())) return;
+  await completeSession(session, { chime: false });
+  await clearSession();
+}
+
+/**
  * Bring state in line with the clock after a browser restart, an extension
  * update, or a sleep long enough for alarms to be dropped.
  */
@@ -227,8 +240,11 @@ async function reconcile() {
   const { session } = await loadState();
   if (!session) return;
   const now = Date.now();
-  if (now >= session.endAt) {
+  if (isExpired(session, now)) {
+    await expireSession(session);
+  } else if (now >= session.endAt) {
     await completeSession(session, { chime: now - session.endAt < LATE_CHIME_LIMIT_MS });
+    await scheduleAlarms(session);
   } else {
     await scheduleAlarms(session);
   }
