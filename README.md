@@ -14,10 +14,11 @@ Meadow timer is a general productivity tool. It is not a medical device and is n
 
 1. **Start**: short, pale seafoam grass, see-through.
 2. **Throughout**: the grass grows and turns forest green. Tips stay slightly transparent so text underneath stays readable.
-3. **Halfway**: seven violet and orchid bulbs appear.
+3. **Halfway**: nine violet and orchid bulbs appear, scattered a little differently each session.
 4. **Last five minutes**: the bulbs slowly open into six-petal lilies.
 5. **End**: one soft chime, all flowers open, one gold coin.
 6. **Overrun**: about once a minute a petal drifts onto the grass. Nothing turns red, flashes or wilts.
+7. **Forgotten**: 12 hours after the end the session is cleared (the coin stays) and the label under the lily reads **Start**.
 
 Hover or click the lily in the corner to open the panel (time, time left, presets, custom length, reset, page colours, coins). Numbers only ever appear there.
 
@@ -53,7 +54,7 @@ Click the Meadow icon in the toolbar to open the settings and turn on **Try it q
 - Visit youtube.com during a session: open flowers fold shut and a short chime plays once. Switching away and back within three minutes stays quiet.
 - Drag the lily somewhere else, reload, resize the window: it stays where you put it and on screen.
 - Panel: Dark on a light site inverts it; the setting is remembered for that site only; a dark site shows a note and is left as is.
-- Click **Reset** under the lily: the session ends, the label shows **Undo** for six seconds.
+- Click **Reset** under the lily: the session ends, the label shows **Undo** for six seconds, then **Start**.
 - Fullscreen a YouTube video: the meadow hides.
 - Settings: add and remove sites, change volume, mute, play both chimes.
 
@@ -81,7 +82,7 @@ SCREENSHOTS_DIR=store/screenshots npm run test:e2e -- screenshots
 2. Run `npm run check` and `npm run test:e2e`.
 3. Run `npm run package` and upload `release/meadow-<version>.zip` in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) (one-time $5 developer registration).
 4. Fill the listing from [`store/listing.md`](store/listing.md): name, descriptions, category, single purpose, permission justifications, privacy answers. Upload the icon, promo tile and screenshots listed there.
-5. Publish the privacy policy: in the repository's **Settings › Pages**, serve `main` from `/docs`. The policy is then at `https://amikhno.github.io/meadow-timer/privacy.html` ([source](docs/privacy.md)).
+5. Publish the privacy policy: in the repository's **Settings › Pages**, choose **Deploy from a branch**, branch `main`, folder `/docs` (no GitHub Actions workflow needed). The policy is then at `https://amikhno.github.io/meadow-timer/privacy.html` ([source](docs/privacy.md)). `docs/.nojekyll` makes Pages serve the files as they are, so `privacy.md` isn't turned into a second `privacy.html`.
 6. Submit for review. Narrow permissions and readable code usually mean a quick review.
 
 ## Architecture
@@ -144,6 +145,8 @@ Choices made where the brief left room; all easy to revisit.
 - **Short sessions.** The flowers open over the last five minutes, or the last third of the session if that is shorter (a 15-minute session gets the full five minutes).
 - **The Reset label resets in one click,** then turns into **Undo** for six seconds. Forgiving beats a confirmation dialog.
 - **Overrun in the panel** shows as "Past the end +3:12" in soft lavender, not red. The page itself never shows numbers.
+- **Forgotten sessions end on their own** 12 hours after the end, so a session left running overnight doesn't keep flowers (and "+67:01:18") on every page. The label under the lily then reads **Start** in gold. Longer durations, if ever shown, read as days ("2d 19h").
+- **Coins under the lily** form a small pile centred under it: rows of 4, 3, 2 and 1 (10 coins), then "+N".
 - **Flowers keep their petals.** Fallen petals drift from the flowers, but the flowers stay full: bare stems would read as wilting. Petals on the grass are capped at 120 (two hours) to keep the page light.
 - **Site chime:** plays when a tab on a listed site becomes visible during a session, then stays quiet for that site for three minutes, so flipping between tabs doesn't chime each time. Ordinary tab switches never make a sound. Flowers fold shut a moment after the page appears, so the fold itself is visible.
 - **The end chime** is two soft strikes (C6, then E6) on a modelled glass/metal bar with inharmonic partials, about 2 s of ring. The site chime is a single, quieter, 0.5 s strike. The default volume is 35%.

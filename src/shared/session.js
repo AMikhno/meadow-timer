@@ -3,7 +3,13 @@
  * ticking counter, so every tab derives the same picture from the clock and it
  * stays correct across sleep, restarts and multiple windows.
  */
-import { BLOOM_WINDOW_MS, MAX_PETALS, MAX_SESSION_MINUTES, MINUTE } from './constants.js';
+import {
+  BLOOM_WINDOW_MS,
+  MAX_PETALS,
+  MAX_SESSION_MINUTES,
+  MINUTE,
+  OVERRUN_LIMIT_MS,
+} from './constants.js';
 
 /**
  * @typedef {object} Session
@@ -60,7 +66,19 @@ export function timeline(session) {
     halfwayAt: session.startAt + duration / 2,
     bloomAt: session.endAt - bloomWindow,
     endAt: session.endAt,
+    expireAt: session.endAt + OVERRUN_LIMIT_MS,
   };
+}
+
+/**
+ * A session left running long past its end counts as over: tabs draw nothing
+ * and the background clears it. Derived from the clock, so it holds even if
+ * the clearing alarm was missed while the computer slept.
+ * @param {Session | null} session
+ * @param {number} now
+ */
+export function isExpired(session, now) {
+  return Boolean(session) && now >= /** @type {Session} */ (session).endAt + OVERRUN_LIMIT_MS;
 }
 
 /**
@@ -70,7 +88,7 @@ export function timeline(session) {
  * @returns {SessionView}
  */
 export function sessionView(session, now) {
-  if (!session) {
+  if (!session || isExpired(session, now)) {
     return {
       phase: 'idle',
       progress: 0,

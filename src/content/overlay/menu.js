@@ -18,8 +18,12 @@ import { el } from './dom.js';
 const DRAG_THRESHOLD_PX = 4;
 const HOVER_OPEN_MS = 180;
 const HOVER_CLOSE_MS = 380;
-const MAX_CORNER_COINS = 5;
+/** Rows of the coin pile under the flower, bottom row first. */
+const PILE_ROWS = Object.freeze([4, 3, 2, 1]);
+const MAX_CORNER_COINS = PILE_ROWS.reduce((a, b) => a + b, 0);
+const CORNER_COIN_PX = 18;
 const MAX_PANEL_COINS = 8;
+const PANEL_COIN_PX = 23;
 const WEEKDAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const KEY_NUDGE_PX = 16;
 
@@ -253,8 +257,21 @@ export class Menu {
   /** @param {{ sessionId: string, timer: ReturnType<typeof setTimeout> } | null} undo */
   setUndo(undo) {
     this.undo = undo;
-    this.ui.resetPill.textContent = undo ? 'Undo' : 'Reset';
-    this.ui.resetPill.setAttribute('aria-label', undo ? 'Undo reset' : 'Reset session');
+    this.renderPill();
+  }
+
+  /** The label under the flower: Undo right after a reset, Reset while a session runs, otherwise Start. */
+  renderPill() {
+    const pill = this.ui.resetPill;
+    const idle = !this.undo && !this.model?.session;
+    const [text, label] = this.undo
+      ? ['Undo', 'Undo reset']
+      : idle
+        ? ['Start', 'Start a session: open the menu']
+        : ['Reset', 'Reset session'];
+    if (pill.textContent !== text) pill.textContent = text;
+    pill.setAttribute('aria-label', label);
+    pill.classList.toggle('start-cue', idle);
   }
 
   startCustom() {
@@ -321,11 +338,9 @@ export class Menu {
       this.applyPosition(this.position);
     }
 
-    this.renderCoins(this.ui.cornerCoins, model.coinsToday, MAX_CORNER_COINS, 14);
+    this.renderCoinPile(model.coinsToday);
     this.ui.widget.classList.toggle('has-session', Boolean(model.session));
-    if (!model.session && this.undo === null)
-      this.ui.resetPill.setAttribute('aria-label', 'Reset session (no session running)');
-    else if (this.undo === null) this.ui.resetPill.setAttribute('aria-label', 'Reset session');
+    this.renderPill();
 
     if (!this.open) return;
 
@@ -360,7 +375,7 @@ export class Menu {
     if (model.coinsToday === 0) {
       this.ui.todayCoins.replaceChildren(el('span', { class: 'dim small' }, ['No coins yet']));
     } else {
-      this.renderCoins(this.ui.todayCoins, model.coinsToday, MAX_PANEL_COINS, 18);
+      this.renderCoins(this.ui.todayCoins, model.coinsToday, MAX_PANEL_COINS, PANEL_COIN_PX);
     }
     this.ui.todayCoins.setAttribute('aria-label', `${model.coinsToday} coins today`);
     this.ui.weekTotal.textContent = String(model.week.total);
@@ -386,13 +401,29 @@ export class Menu {
     if (container.dataset.count === String(count)) return;
     container.dataset.count = String(count);
     container.replaceChildren();
-    const shown = Math.min(count, max);
-    for (let i = 0; i < shown; i++) {
-      const coin = el('span', { class: 'coin' });
-      coin.innerHTML = coinSvg(size);
-      container.append(coin);
-    }
+    for (let i = 0; i < Math.min(count, max); i++) container.append(makeCoin(size));
     if (count > max) container.append(el('span', { class: 'coin-more' }, [`+${count - max}`]));
+  }
+
+  /** Today's coins as a pile under the flower. @param {number} count */
+  renderCoinPile(count) {
+    const container = this.ui.cornerCoins;
+    if (container.dataset.count === String(count)) return;
+    container.dataset.count = String(count);
+    container.replaceChildren();
+    // Column-reverse: the first row is the bottom one.
+    for (const n of coinPileRows(count)) {
+      container.append(
+        el(
+          'div',
+          { class: 'coin-row' },
+          Array.from({ length: n }, () => makeCoin(CORNER_COIN_PX)),
+        ),
+      );
+    }
+    if (count > MAX_CORNER_COINS) {
+      container.append(el('span', { class: 'coin-more' }, [`+${count - MAX_CORNER_COINS}`]));
+    }
   }
 
   destroy() {
@@ -400,6 +431,31 @@ export class Menu {
     clearTimeout(this.hoverTimer);
     if (this.undo) clearTimeout(this.undo.timer);
   }
+}
+
+/**
+ * How many coins go in each row of the pile, bottom row first: fill a row of
+ * 4, then 3 on top of it, then 2, then 1. E.g. 6 coins → [4, 2].
+ * @param {number} count
+ * @returns {number[]}
+ */
+export function coinPileRows(count) {
+  const rows = [];
+  let left = Math.max(0, Math.min(count, MAX_CORNER_COINS));
+  for (const capacity of PILE_ROWS) {
+    if (left <= 0) break;
+    const n = Math.min(capacity, left);
+    rows.push(n);
+    left -= n;
+  }
+  return rows;
+}
+
+/** @param {number} size */
+function makeCoin(size) {
+  const coin = el('span', { class: 'coin' });
+  coin.innerHTML = coinSvg(size);
+  return coin;
 }
 
 // ---------------------------------------------------------------------------

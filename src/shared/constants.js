@@ -23,6 +23,13 @@ export const BLOOM_WINDOW_MS = 5 * MINUTE;
 export const PETAL_INTERVAL_MS = MINUTE;
 export const DEBUG_PETAL_INTERVAL_MS = 6 * SECOND;
 
+/**
+ * A finished session is cleared this long after its end, so a forgotten
+ * session doesn't keep the meadow (and "+67:01:18") on every page for days.
+ * The coin was already awarded at the end; the menu flower then shows "Start".
+ */
+export const OVERRUN_LIMIT_MS = 12 * 60 * MINUTE;
+
 /** Upper bound of petals drawn on the grass, to keep the DOM small (~2 hours of overrun). */
 export const MAX_PETALS = 120;
 
@@ -88,6 +95,7 @@ export const ALARMS = Object.freeze({
   HALFWAY: 'meadow/halfway',
   BLOOM: 'meadow/bloom',
   END: 'meadow/end',
+  EXPIRE: 'meadow/expire',
 });
 
 /** @typedef {'end' | 'site'} ChimeKind */

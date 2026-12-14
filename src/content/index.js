@@ -6,7 +6,7 @@
 import { DEBUG_TICK_MS, MSG, STORAGE_KEYS, TICK_MS } from '../shared/constants.js';
 import { coinsOn, weekSummary } from '../shared/coins.js';
 import { sendToBackground } from '../shared/messages.js';
-import { sessionView } from '../shared/session.js';
+import { isExpired, sessionView } from '../shared/session.js';
 import { matchesSite, siteKey } from '../shared/sites.js';
 import { loadState, parseState, saveDarkSite, saveMenuPosition } from '../shared/storage.js';
 import { applyDarkMode, isPageDark } from './dark-mode.js';
@@ -41,13 +41,17 @@ async function main() {
   let ticker;
 
   const isListed = () => matchesSite(location.hostname, state.settings.socialSites);
+  /** The running session, or null once it has expired (the background clears it soon after). */
+  const activeSession = (now = Date.now()) =>
+    state.session && !isExpired(state.session, now) ? state.session : null;
 
   /** @returns {import('./overlay/menu.js').MenuModel} */
   const menuModel = () => {
     const now = Date.now();
+    const session = activeSession(now);
     return {
-      view: sessionView(state.session, now),
-      session: state.session,
+      view: sessionView(session, now),
+      session,
       now,
       coinsToday: coinsOn(state.coins, new Date(now)),
       week: weekSummary(state.coins, new Date(now)),
@@ -75,7 +79,7 @@ async function main() {
   const render = ({ animate = true } = {}) => {
     if (!chrome.runtime?.id) return teardown(); // extension was reloaded or removed
     const model = menuModel();
-    overlay.meadow.update(model.view, { sessionId: state.session?.id ?? null, folded, animate });
+    overlay.meadow.update(model.view, { sessionId: model.session?.id ?? null, folded, animate });
     overlay.menu.render(model);
     applyDarkMode(model.dark && !pageIsDark);
   };
@@ -97,12 +101,12 @@ async function main() {
 
   // --- Social media sites: fold flowers and ask for the short chime. ---
   const updateFold = () => {
-    const shouldFold = Boolean(state.session) && isListed();
+    const shouldFold = Boolean(activeSession()) && isListed();
     if (shouldFold === folded) return;
     if (shouldFold) {
       // Let the flowers be seen open first, then fold them gently.
       setTimeout(() => {
-        folded = Boolean(state.session) && isListed();
+        folded = Boolean(activeSession()) && isListed();
         render();
       }, FOLD_DELAY_MS);
     } else {
@@ -110,7 +114,7 @@ async function main() {
     }
   };
   const announceArrival = () => {
-    if (state.session && isListed() && document.visibilityState === 'visible') {
+    if (activeSession() && isListed() && document.visibilityState === 'visible') {
       void sendToBackground({ type: MSG.SITE_ARRIVED, site });
     }
   };

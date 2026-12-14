@@ -89,7 +89,7 @@
   height: 39px;
   margin-left: -15px;
   transform-origin: 50% 100%;
-  transform: rotate(var(--lean, 0deg));
+  transform: rotate(var(--lean, 0deg)) scale(var(--size, 1));
   transition:
     opacity 8s ease,
     transform 8s ease;
@@ -102,7 +102,7 @@
 
 .flower[data-stage='hidden'] {
   opacity: 0;
-  transform: translateY(10px) scale(0.6) rotate(var(--lean, 0deg));
+  transform: translateY(10px) rotate(var(--lean, 0deg)) scale(calc(var(--size, 1) * 0.6));
 }
 
 /* Petals rotate about the flower centre (0,0 in the flower's viewBox). */
@@ -117,30 +117,30 @@
   opacity: 1;
 }
 
-/* Bud: all petals stacked upright and slightly smaller. */
+/* Bud: all petals stacked upright into one plump bulb. */
 .flower[data-stage='hidden'] .petal,
 .flower[data-stage='bud'] .petal {
-  transform: rotate(0deg) scale(0.78);
+  transform: rotate(0deg) scale(1.01);
 }
 
 /* Half open: petals fanned like a tulip. */
 .flower[data-stage='half'] .p0 {
-  transform: rotate(0deg) scale(0.95);
+  transform: rotate(0deg) scale(1);
 }
 .flower[data-stage='half'] .p1 {
-  transform: rotate(26deg) scale(0.95);
+  transform: rotate(26deg) scale(1);
 }
 .flower[data-stage='half'] .p2 {
-  transform: rotate(-26deg) scale(0.95);
+  transform: rotate(-26deg) scale(1);
 }
 .flower[data-stage='half'] .p3 {
-  transform: rotate(14deg) scale(0.9);
+  transform: rotate(14deg) scale(0.96);
 }
 .flower[data-stage='half'] .p4 {
-  transform: rotate(-14deg) scale(0.9);
+  transform: rotate(-14deg) scale(0.96);
 }
 .flower[data-stage='half'] .p5 {
-  transform: rotate(0deg) scale(0.85);
+  transform: rotate(0deg) scale(0.92);
 }
 
 /* Open: six-petal lily star. */
@@ -247,12 +247,40 @@
   background: rgba(64, 34, 95, 0.95);
 }
 
+/* No session running: the label invites starting one. */
+.reset-pill.start-cue {
+  background: rgba(227, 178, 60, 0.92);
+  color: #2b1745;
+}
+
+.reset-pill.start-cue:hover {
+  background: #edc256;
+}
+
+/* Today's coins as a small pile, centred under the flower: rows of up to
+   4, 3, 2 and 1 coins, bottom row first, each row resting on the one below. */
 .corner-coins {
+  position: relative;
   display: flex;
+  flex-direction: column-reverse;
   align-items: center;
-  gap: 3px;
-  margin-top: 2px;
-  min-height: 14px;
+  margin-top: 3px;
+}
+
+.coin-row {
+  display: flex;
+  gap: 1px;
+}
+
+.coin-row + .coin-row {
+  margin-bottom: -7px;
+}
+
+.corner-coins .coin-more {
+  position: absolute;
+  left: 100%;
+  bottom: 3px;
+  margin-left: 3px;
 }
 
 .coin {

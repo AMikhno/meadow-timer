@@ -23,12 +23,12 @@ export const SVG_DEFS = `
       <g fill="#6B2C8C"><ellipse cx="-5" cy="-9.4" rx="0.9" ry="1.6" transform="rotate(-30 -5 -9.4)"/><ellipse cx="1" cy="-10.5" rx="0.9" ry="1.6"/><ellipse cx="6.2" cy="-8.4" rx="0.9" ry="1.6" transform="rotate(35 6.2 -8.4)"/><ellipse cx="-8.4" cy="-4.2" rx="0.9" ry="1.6" transform="rotate(-60 -8.4 -4.2)"/><ellipse cx="8.4" cy="-3.2" rx="0.9" ry="1.6" transform="rotate(70 8.4 -3.2)"/></g>
       <g fill="#FFFFFF"><circle cx="-12" cy="-14" r="0.9" fill-opacity="0.8"/><circle cx="14" cy="-10" r="0.7" fill-opacity="0.75"/><circle cx="-3" cy="-19" r="0.6" fill-opacity="0.7"/><circle cx="16" cy="9" r="0.8" fill-opacity="0.75"/><circle cx="-15" cy="8" r="0.6" fill-opacity="0.7"/><circle cx="4" cy="17" r="0.9" fill-opacity="0.8"/><circle cx="9" cy="-17" r="0.5" fill-opacity="0.7"/></g>
     </symbol>
-    <symbol id="coin" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#E3B23C"/><circle cx="10" cy="10" r="6" fill="none" stroke="#F6D77A" stroke-width="1.4"/></symbol>
+    <symbol id="coin" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#E3B23C" stroke="#B98A1C" stroke-width="0.8"/><circle cx="10" cy="10" r="6" fill="none" stroke="#F6D77A" stroke-width="1.4"/></symbol>
   </defs>
 </svg>`;
 
-/** Petal shape of the meadow flowers (mockup `star6`). */
-const PETAL_PATH = 'M0 0C-4.5-5-4-13 0-19C4-13 4.5-5 0 0Z';
+/** Petal shape of the meadow flowers: the mockup's `star6`, widened and with a rounded tip. */
+const PETAL_PATH = 'M0 0C-6.5-4.5-5.5-17.5 0-19C5.5-17.5 6.5-4.5 0 0Z';
 
 /**
  * One meadow flower. All three looks (bud, half-open, open) come from the same

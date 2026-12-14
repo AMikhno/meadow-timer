@@ -6,6 +6,12 @@ import { expect, test, waitForOverlay } from './fixtures.js';
 
 const overlay = (page, selector) => page.locator(`meadow-timer-overlay ${selector}`);
 
+/** Local calendar day, as the coin ledger keys it. */
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 test.describe('overlay', () => {
   test('shows only the menu flower when no session is running', async ({ context, server }) => {
     const page = await context.newPage();
@@ -13,6 +19,25 @@ test.describe('overlay', () => {
     await waitForOverlay(page);
     await expect(overlay(page, '.menu-flower')).toBeVisible();
     await expect(overlay(page, '.meadow')).toHaveAttribute('data-state', 'idle');
+    // The label under the flower invites starting a session and opens the menu.
+    await expect(overlay(page, '.reset-pill')).toHaveText('Start');
+    await overlay(page, '.reset-pill').click();
+    await expect(overlay(page, '.panel')).toBeVisible();
+  });
+
+  test('a session forgotten for over 12 hours is cleared and shows as idle', async ({
+    context,
+    server,
+    meadow,
+  }) => {
+    await meadow.setSession(25, 25 + 13 * 60);
+    const page = await context.newPage();
+    await page.goto(server.url('light.html'));
+    await waitForOverlay(page);
+    await expect(overlay(page, '.meadow')).toHaveAttribute('data-state', 'idle');
+    await expect(overlay(page, '.reset-pill')).toHaveText('Start');
+    await overlay(page, '.menu-flower').click();
+    await expect(overlay(page, '.panel')).toContainText('No session');
   });
 
   test('grass, flowers and petals never catch clicks', async ({ context, server, meadow }) => {
@@ -71,6 +96,7 @@ test.describe('menu panel', () => {
     expect(alarms.map((a) => a.name).sort()).toEqual([
       'meadow/bloom',
       'meadow/end',
+      'meadow/expire',
       'meadow/halfway',
     ]);
 
@@ -169,6 +195,19 @@ test.describe('coins', () => {
     await meadow.evaluate(() => chrome.alarms.create('meadow/end', { when: Date.now() + 100 }));
     await page.waitForTimeout(1000);
     expect(Object.values((await meadow.get()).coins)).toEqual([1]);
+  });
+
+  test('coins pile up centred under the flower', async ({ context, server, meadow }) => {
+    const page = await context.newPage();
+    await page.goto(server.url('light.html'));
+    await waitForOverlay(page);
+    // Coins pile up under the flower: a row of four, then two on top, centred.
+    await meadow.set({ coins: { [todayKey()]: 6 } });
+    await expect(overlay(page, '.corner-coins .coin-row')).toHaveCount(2);
+    const flower = await overlay(page, '.menu-flower').boundingBox();
+    const pile = await overlay(page, '.corner-coins').boundingBox();
+    if (!flower || !pile) throw new Error('no flower or pile');
+    expect(Math.abs(flower.x + flower.width / 2 - (pile.x + pile.width / 2))).toBeLessThan(1.5);
   });
 
   test('resetting before the end earns nothing', async ({ context, server, meadow }) => {

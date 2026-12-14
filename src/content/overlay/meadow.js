@@ -1,5 +1,5 @@
 /**
- * The meadow strip along the bottom of the page: grass, seven flowers and
+ * The meadow strip along the bottom of the page: grass, nine flowers and
  * fallen petals. Purely decorative and never catches pointer events.
  *
  * Rendering model: `update()` is called on a slow tick (every ~15 s) and on
@@ -20,23 +20,48 @@ const GRASS_KEYFRAMES = Object.freeze([
 ]);
 const MAX_GRASS_HEIGHT = 38;
 
-/** Flower positions as fractions of the width, and their gentle lean (deg). */
-const FLOWERS = Object.freeze([
-  { x: 0.078, lean: 5, tint: 'V' },
-  { x: 0.198, lean: -5, tint: 'P' },
-  { x: 0.34, lean: 4, tint: 'V' },
-  { x: 0.466, lean: -6, tint: 'P' },
-  { x: 0.603, lean: 5, tint: 'V' },
-  { x: 0.724, lean: -4, tint: 'P' },
-  { x: 0.862, lean: 6, tint: 'V' },
-]);
-/** Each flower starts opening at a slightly different point of the bloom window. */
-const BLOOM_STAGGER = Object.freeze([0, 0.12, 0.05, 0.2, 0.08, 0.16, 0.1]);
+export const FLOWER_COUNT = 9;
+/** Flowers spread over this part of the width (fractions), clear of the screen edges. */
+const FLOWER_SPAN = Object.freeze({ from: 0.04, to: 0.92 });
+/** Seed for the arrangement shown before any session has started. */
+const DEFAULT_LAYOUT_SEED = 20261214;
 const PETAL_COLOURS = Object.freeze(['#8E4FD6', '#C27BD0', '#6A2FB8', '#C79BF2']);
 /** Height of a flower head above the bottom edge, where a petal starts its fall. */
 const FLOWER_HEAD_Y = 26;
 
 /** @typedef {'hidden' | 'bud' | 'half' | 'open'} FlowerStage */
+
+/**
+ * @typedef {object} FlowerSpot
+ * @property {number} x        Position as a fraction of the width.
+ * @property {number} lift     Px above the usual baseline, so heads aren't in a straight line.
+ * @property {number} size     Scale factor around 1.
+ * @property {number} lean     Gentle lean in degrees.
+ * @property {'V' | 'P'} tint  Violet or orchid.
+ * @property {number} stagger  Where in the bloom window this flower starts opening (0..0.2).
+ */
+
+/**
+ * A loose, natural-looking arrangement: one flower per equal slot, jittered
+ * well inside its slot so neighbours can drift together or apart without
+ * overlapping much. Seeded, so every tab draws the same meadow for a session.
+ * @param {number} seed
+ * @param {number} [count]
+ * @returns {FlowerSpot[]}
+ */
+export function flowerLayout(seed, count = FLOWER_COUNT) {
+  const random = seededRandom(seed);
+  const slot = (FLOWER_SPAN.to - FLOWER_SPAN.from) / count;
+  return Array.from({ length: count }, (_, i) => ({
+    x: FLOWER_SPAN.from + slot * (i + 0.5 + (random() - 0.5) * 0.75),
+    lift: Math.round(random() * 9),
+    size: 0.88 + random() * 0.24,
+    lean: Math.round((random() - 0.5) * 16),
+    // Mostly alternate, with the odd pair of the same colour.
+    tint: (i % 2 === 0) !== random() < 0.25 ? 'V' : 'P',
+    stagger: random() * 0.2,
+  }));
+}
 
 export class Meadow {
   /** @param {HTMLElement} parent */
@@ -50,14 +75,16 @@ export class Meadow {
     this.frontPath = /** @type {SVGPathElement} */ (this.grassSvg.querySelector('.front'));
 
     this.flowerLayer = el('div', { class: 'flowers' });
-    this.flowers = FLOWERS.map((f) => {
+    this.flowers = Array.from({ length: FLOWER_COUNT }, () => {
       const flower = el('div', { class: 'flower', 'data-stage': 'hidden' });
-      flower.style.left = `${f.x * 100}%`;
-      flower.style.setProperty('--lean', `${f.lean}deg`);
-      flower.innerHTML = flowerSvg(/** @type {'V' | 'P'} */ (f.tint));
       this.flowerLayer.append(flower);
       return flower;
     });
+    /** @type {FlowerSpot[]} */
+    this.layoutSpots = [];
+    /** @type {string | null | undefined} Session the flowers are arranged for. */
+    this.layoutFor = undefined;
+    this.arrangeFlowers(null);
 
     this.petalLayer = el('div', { class: 'petals' });
     this.root.append(this.grass, this.flowerLayer, this.petalLayer);
@@ -84,6 +111,28 @@ export class Meadow {
   }
 
   /**
+   * Place the flowers for a session (each session gets its own arrangement).
+   * Only called while they are hidden: at construction and when a session starts.
+   * @param {string | null} sessionId
+   */
+  arrangeFlowers(sessionId) {
+    if (sessionId === this.layoutFor) return;
+    this.layoutFor = sessionId;
+    this.layoutSpots = flowerLayout(sessionId ? hashString(sessionId) : DEFAULT_LAYOUT_SEED);
+    this.layoutSpots.forEach((spot, i) => {
+      const flower = this.flowers[i];
+      flower.style.left = `${(spot.x * 100).toFixed(2)}%`;
+      flower.style.bottom = `${2 + spot.lift}px`;
+      flower.style.setProperty('--lean', `${spot.lean}deg`);
+      flower.style.setProperty('--size', spot.size.toFixed(3));
+      if (flower.dataset.tint !== spot.tint) {
+        flower.dataset.tint = spot.tint;
+        flower.innerHTML = flowerSvg(spot.tint);
+      }
+    });
+  }
+
+  /**
    * @param {import('../../shared/session.js').SessionView} view
    * @param {{ sessionId: string | null, folded: boolean, animate: boolean }} options
    *   folded: flowers fold shut (on a listed social site).
@@ -100,8 +149,9 @@ export class Meadow {
     this.backPath.style.fill = g.back;
     this.frontPath.style.fill = g.front;
 
+    if (sessionId) this.arrangeFlowers(sessionId);
     this.flowers.forEach((flower, i) => {
-      flower.dataset.stage = flowerStage(view, i, folded);
+      flower.dataset.stage = flowerStage(view, this.layoutSpots[i].stagger, folded);
     });
 
     this.renderPetals(view.petalCount, sessionId, !instant);
@@ -130,7 +180,7 @@ export class Meadow {
     const target = Math.min(count, MAX_PETALS);
     const width = this.root.clientWidth || window.innerWidth;
     for (let i = this.petals.count; i < target; i++) {
-      this.petalLayer.append(makePetal(sessionId, i, width, animate));
+      this.petalLayer.append(makePetal(sessionId, i, this.layoutSpots, width, animate));
     }
     this.petals.count = target;
   }
@@ -138,11 +188,11 @@ export class Meadow {
 
 /**
  * @param {import('../../shared/session.js').SessionView} view
- * @param {number} i
+ * @param {number} stagger  Where in the bloom window this flower starts opening.
  * @param {boolean} folded
  * @returns {FlowerStage}
  */
-export function flowerStage(view, i, folded) {
+export function flowerStage(view, stagger, folded) {
   switch (view.phase) {
     case 'idle':
     case 'growing':
@@ -154,9 +204,8 @@ export function flowerStage(view, i, folded) {
     case 'blooming': {
       if (folded) return 'bud';
       const t = view.bloomProgress;
-      const offset = BLOOM_STAGGER[i] ?? 0;
-      if (t >= 0.55 + offset) return 'open';
-      if (t >= offset) return 'half';
+      if (t >= 0.55 + stagger) return 'open';
+      if (t >= stagger) return 'half';
       return 'bud';
     }
   }
@@ -189,15 +238,17 @@ export function grassAt(progress) {
  * tab shows the same petals in the same places.
  * @param {string} sessionId
  * @param {number} i
+ * @param {FlowerSpot[]} spots
  * @param {number} width
  * @param {boolean} animate
  */
-function makePetal(sessionId, i, width, animate) {
+function makePetal(sessionId, i, spots, width, animate) {
   const random = seededRandom(hashString(sessionId) + i * 7919);
-  const flower = FLOWERS[i % FLOWERS.length];
-  const fromX = flower.x * width + 15 + (random() - 0.5) * 8;
+  const flower = spots[i % spots.length];
+  const fromX = flower.x * width + (random() - 0.5) * 8;
   const x = Math.min(width - 12, Math.max(2, fromX + (random() - 0.5) * 90));
   const y = 2 + random() * 11;
+  const headY = FLOWER_HEAD_Y + flower.lift;
   const rotation = Math.round((random() - 0.5) * 140);
 
   const petal = el('span', { class: 'petal-fallen' });
@@ -209,7 +260,7 @@ function makePetal(sessionId, i, width, animate) {
   if (animate) {
     // Start at the flower head, then drift down to the landing spot.
     petal.style.transition = 'none';
-    petal.style.transform = `translate(${(fromX - x).toFixed(1)}px, ${-(FLOWER_HEAD_Y - y).toFixed(1)}px) rotate(${rotation - 120}deg)`;
+    petal.style.transform = `translate(${(fromX - x).toFixed(1)}px, ${-(headY - y).toFixed(1)}px) rotate(${rotation - 120}deg)`;
     petal.style.opacity = '0.4';
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
