@@ -12,6 +12,12 @@ The manifest's `short_name` is **Meadow**.
 
 > A calm visual timer: grass grows along the bottom of every page as your session passes. No countdowns, no alarms.
 
+## Store listing links
+
+- Homepage URL: `https://amikhno.github.io/meadow-timer/`
+- Support URL: `https://github.com/AMikhno/meadow-timer/issues`
+- Official URL: leave empty (it needs a domain verified in Google Search Console).
+
 ## Category and language
 
 - Category: **Productivity › Workflow & Planning**
@@ -36,11 +42,11 @@ The manifest's `short_name` is **Meadow**.
 > SOCIAL MEDIA SITES
 > While a session is running, the flowers fold shut on sites like YouTube, Reddit or Instagram, with a short chime when you arrive. Edit the list in the settings.
 >
-> DARK PAGE COLOURS
-> Optionally show any light website in dark colours, remembered per site.
+> YOUR SETTINGS
+> Hide Meadow on sites where you don't want it, such as video calls, with one click from the panel. Change the chime volume, and optionally show chosen websites in darker colours.
 >
 > PRIVATE BY DESIGN
-> Meadow has no account, no analytics and no servers. Your sessions, coins and settings stay on your device. Page addresses are only checked locally against your social media list.
+> Meadow has no account, no analytics and no servers. Your sessions, coins and settings stay on your device. Page addresses are only checked locally against your lists of sites.
 >
 > Meadow is a general productivity tool. It is not a medical device and is not intended to diagnose, treat or manage any health condition.
 
@@ -67,8 +73,8 @@ No `tabs`, `scripting`, `history`, `cookies` or `webRequest` permission is reque
 
 ## Images
 
-| Asset                           | File                                                                                         |
-| ------------------------------- | -------------------------------------------------------------------------------------------- |
-| Store icon (128×128)            | `src/icons/icon-128.png`                                                                     |
-| Small promo tile (440×280)      | `store/promo-tile-440x280.png`                                                               |
-| Screenshots (1280×800, up to 5) | `store/screenshots/1-start.png` … `5-menu.png` (`6-dark-page-colours.png` is an alternative) |
+| Asset                           | File                                                                                                                       |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Store icon (128×128)            | `src/icons/icon-128.png`                                                                                                   |
+| Small promo tile (440×280)      | `store/promo-tile-440x280.png`                                                                                             |
+| Screenshots (1280×800, up to 5) | `store/screenshots/1-start.png` … `5-menu.png` (leave out `6-dark-page-colours.png`, so the listing stays about the timer) |

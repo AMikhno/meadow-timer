@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meadow — Calm Visual Timer for Chrome</title>
+    <meta
+      name="description"
+      content="A calm visual timer for Chrome: grass grows along the bottom of every page as your session passes."
+    />
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      body {
+        margin: 0;
+        background: #f3f1ec;
+        color: #1e1e1c;
+        font:
+          17px/1.6 'Avenir Next',
+          'Segoe UI',
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 56px 24px 80px;
+      }
+      h1 {
+        font:
+          italic 400 40px/1.15 'Iowan Old Style',
+          'Palatino Linotype',
+          Palatino,
+          Georgia,
+          serif;
+        color: #2b1745;
+        margin: 0 0 6px;
+      }
+      h2 {
+        font-size: 19px;
+        margin: 36px 0 8px;
+      }
+      .updated {
+        color: #5a5a55;
+        margin: 0 0 32px;
+      }
+      .summary {
+        background: #fff;
+        border: 1px solid #ddd9d0;
+        border-left: 4px solid #e3b23c;
+        border-radius: 12px;
+        padding: 16px 20px;
+      }
+      a {
+        color: #6b4e8a;
+      }
+      code {
+        background: #ece8f3;
+        padding: 1px 5px;
+        border-radius: 4px;
+        font-size: 0.92em;
+      }
+      .hero {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 8px;
+      }
+      .hero p {
+        color: #5a5a55;
+        margin: 0;
+      }
+      figure {
+        margin: 28px 0;
+      }
+      figure img {
+        width: 100%;
+        height: auto;
+        border-radius: 12px;
+        box-shadow: 0 8px 24px rgba(43, 23, 69, 0.18);
+      }
+      figcaption {
+        color: #5a5a55;
+        font-size: 15px;
+        margin-top: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="hero">
+        <img
+          src="https://raw.githubusercontent.com/AMikhno/meadow-timer/main/src/icons/icon-128.png"
+          alt=""
+          width="64"
+          height="64"
+        />
+        <div>
+          <h1>Meadow</h1>
+          <p>A calm visual timer for Chrome.</p>
+        </div>
+      </header>
+
+      <p>
+        Grass grows along the bottom of every page as your session passes, so you can see time
+        without watching a countdown. Designed with ADHD adults in mind, and for anyone who loses
+        track of time.
+      </p>
+
+      <figure>
+        <img
+          src="https://raw.githubusercontent.com/AMikhno/meadow-timer/main/store/screenshots/3-last-five-minutes.png"
+          alt="A web page with grass and opening violet lilies along its bottom edge"
+          width="1280"
+          height="800"
+        />
+        <figcaption>In the last five minutes the bulbs slowly open into lilies.</figcaption>
+      </figure>
+
+      <h2>How a session looks</h2>
+      <ul>
+        <li>Short, pale grass appears and slowly grows taller and greener.</li>
+        <li>Halfway through, violet and orchid bulbs appear.</li>
+        <li>In the last five minutes they open into lilies.</li>
+        <li>At the end: one soft chime and a gold coin.</li>
+        <li>If you keep going, a petal drifts down about once a minute. Nothing turns red.</li>
+      </ul>
+
+      <h2>Private by design</h2>
+      <p class="summary">
+        No account, no analytics, no servers. Everything stays on your device. Read the
+        <a href="privacy.html">privacy policy</a>.
+      </p>
+
+      <h2>Help and feedback</h2>
+      <p>
+        Found a problem or have an idea? Open an issue at
+        <a href="https://github.com/AMikhno/meadow-timer/issues"
+          >github.com/AMikhno/meadow-timer/issues</a
+        >. The source code is on <a href="https://github.com/AMikhno/meadow-timer">GitHub</a>
+        (GPL-3.0).
+      </p>
+
+      <p class="updated">
+        Meadow is a general productivity tool. It is not a medical device and is not intended to
+        diagnose, treat or manage any health condition.
+      </p>
+    </main>
+  </body>
+</html>

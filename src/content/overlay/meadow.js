@@ -23,8 +23,6 @@ const MAX_GRASS_HEIGHT = 38;
 export const FLOWER_COUNT = 9;
 /** Flowers spread over this part of the width (fractions), clear of the screen edges. */
 const FLOWER_SPAN = Object.freeze({ from: 0.04, to: 0.92 });
-/** Seed for the arrangement shown before any session has started. */
-const DEFAULT_LAYOUT_SEED = 20261214;
 const PETAL_COLOURS = Object.freeze(['#8E4FD6', '#C27BD0', '#6A2FB8', '#C79BF2']);
 /** Height of a flower head above the bottom edge, where a petal starts its fall. */
 const FLOWER_HEAD_Y = 26;
@@ -36,7 +34,8 @@ const FLOWER_HEAD_Y = 26;
  * @property {number} x        Position as a fraction of the width.
  * @property {number} lift     Px above the usual baseline, so heads aren't in a straight line.
  * @property {number} size     Scale factor around 1.
- * @property {number} lean     Gentle lean in degrees.
+ * @property {number} lean     Gentle lean of the whole flower, in degrees.
+ * @property {number} twist    Turn of the head (bulb or open star), in degrees.
  * @property {'V' | 'P'} tint  Violet or orchid.
  * @property {number} stagger  Where in the bloom window this flower starts opening (0..0.2).
  */
@@ -51,6 +50,7 @@ const FLOWER_HEAD_Y = 26;
  */
 export function flowerLayout(seed, count = FLOWER_COUNT) {
   const random = seededRandom(seed);
+  const twistRandom = seededRandom(seed + 104729);
   const slot = (FLOWER_SPAN.to - FLOWER_SPAN.from) / count;
   return Array.from({ length: count }, (_, i) => ({
     x: FLOWER_SPAN.from + slot * (i + 0.5 + (random() - 0.5) * 0.75),
@@ -60,6 +60,8 @@ export function flowerLayout(seed, count = FLOWER_COUNT) {
     // Mostly alternate, with the odd pair of the same colour.
     tint: (i % 2 === 0) !== random() < 0.25 ? 'V' : 'P',
     stagger: random() * 0.2,
+    // From its own sequence, so the twist didn't change any earlier arrangement.
+    twist: Math.round((twistRandom() - 0.5) * 34),
   }));
 }
 
@@ -75,16 +77,12 @@ export class Meadow {
     this.frontPath = /** @type {SVGPathElement} */ (this.grassSvg.querySelector('.front'));
 
     this.flowerLayer = el('div', { class: 'flowers' });
-    this.flowers = Array.from({ length: FLOWER_COUNT }, () => {
-      const flower = el('div', { class: 'flower', 'data-stage': 'hidden' });
-      this.flowerLayer.append(flower);
-      return flower;
-    });
+    /** @type {HTMLElement[]} Created with the first session, so idle pages stay light. */
+    this.flowers = [];
     /** @type {FlowerSpot[]} */
     this.layoutSpots = [];
-    /** @type {string | null | undefined} Session the flowers are arranged for. */
-    this.layoutFor = undefined;
-    this.arrangeFlowers(null);
+    /** @type {string | null} Session the flowers are arranged for. */
+    this.layoutFor = null;
 
     this.petalLayer = el('div', { class: 'petals' });
     this.root.append(this.grass, this.flowerLayer, this.petalLayer);
@@ -93,15 +91,22 @@ export class Meadow {
     /** @type {{ sessionId: string | null, count: number }} */
     this.petals = { sessionId: null, count: 0 };
     this.bladesWidth = 0;
+    this.viewWidth = 0;
     this.hasRendered = false;
   }
 
   /**
-   * Regenerate blades when the viewport width changes noticeably.
+   * Note the viewport width; blades are (re)generated for it while a session runs.
    * @param {number} width
    */
   layout(width) {
-    const w = Math.ceil(width / 100) * 100; // bucket to avoid regenerating on tiny resizes
+    this.viewWidth = width;
+    if (this.root.dataset.state === 'active') this.generateBlades();
+  }
+
+  /** Generate grass blades for the current width, bucketed so tiny resizes don't redo it. */
+  generateBlades() {
+    const w = Math.ceil(this.viewWidth / 100) * 100;
     if (w === this.bladesWidth) return;
     this.bladesWidth = w;
     this.grassSvg.setAttribute('viewBox', `0 0 ${w} 40`);
@@ -112,18 +117,24 @@ export class Meadow {
 
   /**
    * Place the flowers for a session (each session gets its own arrangement).
-   * Only called while they are hidden: at construction and when a session starts.
-   * @param {string | null} sessionId
+   * Called when a session starts, while the flowers are still hidden.
+   * @param {string} sessionId
    */
   arrangeFlowers(sessionId) {
     if (sessionId === this.layoutFor) return;
     this.layoutFor = sessionId;
-    this.layoutSpots = flowerLayout(sessionId ? hashString(sessionId) : DEFAULT_LAYOUT_SEED);
+    this.layoutSpots = flowerLayout(hashString(sessionId));
     this.layoutSpots.forEach((spot, i) => {
-      const flower = this.flowers[i];
+      let flower = this.flowers[i];
+      if (!flower) {
+        flower = el('div', { class: 'flower', 'data-stage': 'hidden' });
+        this.flowerLayer.append(flower);
+        this.flowers.push(flower);
+      }
       flower.style.left = `${(spot.x * 100).toFixed(2)}%`;
       flower.style.bottom = `${2 + spot.lift}px`;
       flower.style.setProperty('--lean', `${spot.lean}deg`);
+      flower.style.setProperty('--twist', `${spot.twist}deg`);
       flower.style.setProperty('--size', spot.size.toFixed(3));
       if (flower.dataset.tint !== spot.tint) {
         flower.dataset.tint = spot.tint;
@@ -142,6 +153,7 @@ export class Meadow {
     const instant = !animate || !this.hasRendered;
     this.root.classList.toggle('instant', instant);
     this.root.dataset.state = view.phase === 'idle' ? 'idle' : 'active';
+    if (view.phase !== 'idle') this.generateBlades();
 
     const g = grassAt(view.progress);
     this.grass.style.transform = `scaleY(${(g.height / MAX_GRASS_HEIGHT).toFixed(4)})`;

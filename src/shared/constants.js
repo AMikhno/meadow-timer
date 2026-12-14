@@ -72,6 +72,7 @@ export const STORAGE_KEYS = Object.freeze({
   settings: 'settings',
   coins: 'coins',
   darkSites: 'darkSites',
+  hiddenSites: 'hiddenSites',
   menuPosition: 'menuPosition',
 });
 

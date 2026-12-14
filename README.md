@@ -20,7 +20,7 @@ Meadow timer is a general productivity tool. It is not a medical device and is n
 6. **Overrun**: about once a minute a petal drifts onto the grass. Nothing turns red, flashes or wilts.
 7. **Forgotten**: 12 hours after the end the session is cleared (the coin stays) and the label under the lily reads **Start**.
 
-Hover or click the lily in the corner to open the panel (time, time left, presets, custom length, reset, page colours, coins). Numbers only ever appear there.
+Hover or click the lily in the corner to open the panel (time, time left, presets, custom length, reset, hide on this site, coins). Numbers only ever appear there.
 
 ## Install for development (load unpacked)
 
@@ -53,10 +53,11 @@ Click the Meadow icon in the toolbar to open the settings and turn on **Try it q
 - Open a second tab mid-session: it shows the same meadow at the same stage.
 - Visit youtube.com during a session: open flowers fold shut and a short chime plays once. Switching away and back within three minutes stays quiet.
 - Drag the lily somewhere else, reload, resize the window: it stays where you put it and on screen.
-- Panel: Dark on a light site inverts it; the setting is remembered for that site only; a dark site shows a note and is left as is.
+- Panel: **Hide on this site** removes Meadow from that site; it stays hidden after a reload and comes back when the site is removed in the settings.
+- Settings: add a light site under **Dark page colours**: it inverts at once; a page that is already dark is left as is.
 - Click **Reset** under the lily: the session ends, the label shows **Undo** for six seconds, then **Start**.
 - Fullscreen a YouTube video: the meadow hides.
-- Settings: add and remove sites, change volume, mute, play both chimes.
+- Settings: add and remove social, hidden and dark sites, change volume, mute, play both chimes.
 
 ## Scripts
 
@@ -104,7 +105,8 @@ flowchart LR
 
 - **One source of truth.** The session is stored once, as start and end timestamps (`chrome.storage.local`), never as a ticking counter. Every tab derives its picture from the clock, so all tabs agree and it survives sleep and restarts.
 - **One writer.** Only the service worker starts, resets and completes sessions and awards coins. Tabs render and send requests; every message is validated (`src/shared/messages.js`).
-- **Alarms for moments, CSS for motion.** `chrome.alarms` fire at halfway, bloom and end; the end alarm awards the coin exactly once and plays the chime. Between those, a visible tab re-renders every 15 s and CSS transitions animate the change. Nothing runs per frame, and hidden tabs don't tick at all.
+- **Alarms for moments, CSS for motion.** `chrome.alarms` fire at halfway, bloom and end; the end alarm awards the coin exactly once and plays the chime. Between those, a visible tab re-renders every 15 s and CSS transitions animate the change. Nothing runs per frame, and background tabs, idle pages and sites where Meadow is hidden don't tick at all.
+- **Light on idle pages.** With no session running a page gets only the lily and its label: the panel is built the first time it opens, the flowers and grass blades when a session starts, and the grass becomes a compositor layer only while it grows. On a hidden site nothing is built.
 - **Pure core, thin shells.** Timing, coins, site matching and layout maths are pure functions in `src/shared/`, covered by unit tests. Chrome APIs live at the edges.
 
 ```
@@ -150,7 +152,8 @@ Choices made where the brief left room; all easy to revisit.
 - **Flowers keep their petals.** Fallen petals drift from the flowers, but the flowers stay full: bare stems would read as wilting. Petals on the grass are capped at 120 (two hours) to keep the page light.
 - **Site chime:** plays when a tab on a listed site becomes visible during a session, then stays quiet for that site for three minutes, so flipping between tabs doesn't chime each time. Ordinary tab switches never make a sound. Flowers fold shut a moment after the page appears, so the fold itself is visible.
 - **The end chime** is two soft strikes (C6, then E6) on a modelled glass/metal bar with inharmonic partials, about 2 s of ring. The site chime is a single, quieter, 0.5 s strike. The default volume is 35%.
-- **Dark page colours** use `invert(1) hue-rotate(180deg)` on the page, with photos, video, canvas and iframes inverted back. A page counts as already dark when its background's relative luminance is under 0.2. The overlay is drawn in the browser's top layer, outside that filter, so its colours stay exact.
+- **Dark page colours** live in the settings rather than the panel, so the panel stays about the timer (and the store's single-purpose rule stays easy to meet). They use `invert(1) hue-rotate(180deg)` on the page, with photos, video, canvas and iframes inverted back. A page counts as already dark when its background's relative luminance is under 0.2. The overlay is drawn in the browser's top layer, outside that filter, so its colours stay exact.
+- **Hide on this site** is one click in the panel and has no confirmation; the settings list the hidden sites to bring Meadow back. Hidden, dark and social sites all match subdomains (`google.com` covers `meet.google.com`).
 - **Toolbar icon** opens the settings page; there is no popup, so nothing new to learn.
 - **Reduced motion.** With the operating system's "Reduce motion" on, changes apply without transitions and petals appear in place.
 - **Keyboard.** The lily is a button: Enter or Space opens the panel, arrow keys move it (Shift for bigger steps), Escape closes the panel.

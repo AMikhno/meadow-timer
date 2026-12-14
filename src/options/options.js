@@ -1,12 +1,12 @@
 /**
- * Options page: social media list, sound, per-site page colours, test mode
- * and data controls. Reads and writes chrome.storage.local directly; open tabs
+ * Options page: social media list, sound, sites where Meadow is hidden,
+ * per-site dark page colours, test mode and data controls. Reads and writes chrome.storage.local directly; open tabs
  * pick up changes through storage events.
  */
 import { DEFAULT_SOCIAL_SITES, STORAGE_KEYS } from '../shared/constants.js';
 import { playChime } from '../shared/chime.js';
 import { normalizeSite } from '../shared/sites.js';
-import { loadState, saveDarkSite, updateSettings } from '../shared/storage.js';
+import { loadState, saveDarkSite, saveHiddenSite, updateSettings } from '../shared/storage.js';
 
 /** @param {string} id */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -21,12 +21,14 @@ const muted = /** @type {HTMLInputElement} */ ($('muted'));
 const debug = /** @type {HTMLInputElement} */ ($('debug'));
 const darkList = $('dark-list');
 const darkEmpty = $('dark-empty');
+const hiddenList = $('hidden-list');
+const hiddenEmpty = $('hidden-empty');
 
 /** @type {AudioContext | null} */
 let audio = null;
 
 async function render() {
-  const { settings, darkSites } = await loadState();
+  const { settings, darkSites, hiddenSites } = await loadState();
 
   siteList.replaceChildren(
     ...settings.socialSites.map((site) => chip(site, `Remove ${site}`, () => removeSite(site))),
@@ -43,7 +45,60 @@ async function render() {
     ),
   );
   darkEmpty.hidden = dark.length > 0;
+
+  const hidden = Object.keys(hiddenSites).sort();
+  hiddenList.replaceChildren(
+    ...hidden.map((site) =>
+      chip(site, `Show Meadow on ${site} again`, () => saveHiddenSite(site, false)),
+    ),
+  );
+  hiddenEmpty.hidden = hidden.length > 0;
 }
+
+/**
+ * Wire an "add a site" form for one of the per-site lists.
+ * @param {string} prefix  Element id prefix: `${prefix}-form`, `-input`, `-error`.
+ * @param {(site: string) => Promise<unknown>} add
+ * @param {(state: import('../shared/storage.js').StoredState) => Record<string, boolean>} current
+ */
+function siteFlagForm(prefix, add, current) {
+  const form = /** @type {HTMLFormElement} */ ($(`${prefix}-form`));
+  const input = /** @type {HTMLInputElement} */ ($(`${prefix}-input`));
+  const error = $(`${prefix}-error`);
+  const show = (/** @type {string | null} */ message) => {
+    error.hidden = !message;
+    error.textContent = message ?? '';
+    if (message) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  };
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const site = normalizeSite(input.value);
+    if (!site) {
+      show('That doesn’t look like a website address. Try something like example.com.');
+      return;
+    }
+    if (current(await loadState())[site]) {
+      show(`${site} is already on the list.`);
+      return;
+    }
+    await add(site);
+    input.value = '';
+    show(null);
+  });
+  input.addEventListener('input', () => show(null));
+}
+
+siteFlagForm(
+  'hidden',
+  (site) => saveHiddenSite(site, true),
+  (s) => s.hiddenSites,
+);
+siteFlagForm(
+  'dark',
+  (site) => saveDarkSite(site, true),
+  (s) => s.darkSites,
+);
 
 /**
  * @param {string} label
@@ -129,7 +184,12 @@ $('clear').addEventListener('click', async () => {
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === 'local' && (STORAGE_KEYS.settings in changes || STORAGE_KEYS.darkSites in changes))
+  if (
+    area === 'local' &&
+    [STORAGE_KEYS.settings, STORAGE_KEYS.darkSites, STORAGE_KEYS.hiddenSites].some(
+      (key) => key in changes,
+    )
+  )
     void render();
 });
 

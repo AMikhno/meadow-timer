@@ -65,6 +65,10 @@
   transition:
     transform var(--grow) linear,
     opacity var(--grow) linear;
+}
+
+/* A compositor layer only while the grass is actually growing. */
+.meadow[data-state='active'] .grass {
   will-change: transform;
 }
 
@@ -105,7 +109,14 @@
   transform: translateY(10px) rotate(var(--lean, 0deg)) scale(calc(var(--size, 1) * 0.6));
 }
 
-/* Petals rotate about the flower centre (0,0 in the flower's viewBox). */
+/* The head (petals and stamens) turns about the flower centre, (0,0) in the viewBox. */
+.twist {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  transform: rotate(var(--twist, 0deg));
+}
+
+/* Petals rotate about the flower centre too. */
 .petal {
   transform-box: view-box;
   transform-origin: 0 0;
@@ -143,15 +154,15 @@
   transform: rotate(0deg) scale(0.92);
 }
 
-/* Open: six-petal lily star. */
+/* Open: six-petal lily star, three outer petals and three slightly smaller inner ones. */
 .flower[data-stage='open'] .p0 {
   transform: rotate(0deg);
 }
 .flower[data-stage='open'] .p1 {
-  transform: rotate(60deg);
+  transform: rotate(60deg) scale(0.86);
 }
 .flower[data-stage='open'] .p2 {
-  transform: rotate(-60deg);
+  transform: rotate(-60deg) scale(0.86);
 }
 .flower[data-stage='open'] .p3 {
   transform: rotate(120deg);
@@ -160,7 +171,7 @@
   transform: rotate(-120deg);
 }
 .flower[data-stage='open'] .p5 {
-  transform: rotate(180deg);
+  transform: rotate(180deg) scale(0.86);
 }
 
 .flower:not([data-stage='open']) .stamens {
@@ -514,35 +525,6 @@
 .outline:disabled {
   opacity: 0.45;
   cursor: default;
-}
-
-.segmented {
-  display: flex;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.22);
-}
-
-.seg {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: none;
-  background: transparent;
-  font-weight: 600;
-  font-size: 13px;
-  color: var(--muted) !important;
-}
-
-.seg[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.14);
-  color: var(--ink) !important;
-}
-
-.hint {
-  margin: -8px 0 0;
-  font-size: 12px;
-  color: var(--muted);
 }
 
 .stats {
