@@ -44,9 +44,11 @@ async function main() {
   let overlay = null;
 
   const isListed = () => matchesSite(location.hostname, state.settings.socialSites);
-  // Hidden and dark sites match subdomains too, like the social media list.
+  // Site lists match subdomains too, like the social media list.
   const isHidden = () => matchesSite(location.hostname, Object.keys(state.hiddenSites));
-  const isDark = () => matchesSite(location.hostname, Object.keys(state.darkSites));
+  const isDark = () =>
+    state.settings.darkPages &&
+    !matchesSite(location.hostname, Object.keys(state.originalColourSites));
   /** The running session, or null once it has expired (the background clears it soon after). */
   const activeSession = (now = Date.now()) =>
     state.session && !isExpired(state.session, now) ? state.session : null;

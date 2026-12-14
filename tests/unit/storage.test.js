@@ -26,12 +26,12 @@ describe('parseState', () => {
     const state = parseState({
       session: { id: 1 },
       coins: 'x',
-      darkSites: { 'a.com': 'yes', 'b.com': true },
+      originalColourSites: { 'a.com': 'yes', 'b.com': true },
       menuPosition: 'x',
     });
     expect(state.session).toBeNull();
     expect(state.coins).toEqual({});
-    expect(state.darkSites).toEqual({ 'b.com': true });
+    expect(state.originalColourSites).toEqual({ 'b.com': true });
     expect(state.menuPosition).toBeNull();
   });
 });

@@ -13,7 +13,6 @@ import { isValidMenuPosition } from './geometry.js';
 /** @typedef {import('./constants.js').Settings} Settings */
 /** @typedef {import('./coins.js').CoinLedger} CoinLedger */
 /** @typedef {import('./geometry.js').MenuPosition} MenuPosition */
-/** @typedef {Record<string, boolean>} DarkSites */
 /** @typedef {Record<string, boolean>} SiteFlags  Sites (siteKey) with a per-site switch on. */
 
 /**
@@ -21,7 +20,7 @@ import { isValidMenuPosition } from './geometry.js';
  * @property {Session | null} session
  * @property {Settings} settings
  * @property {CoinLedger} coins
- * @property {DarkSites} darkSites   Sites shown in dark page colours.
+ * @property {SiteFlags} originalColourSites Sites left in their own colours when dark pages are on.
  * @property {SiteFlags} hiddenSites Sites where Meadow is hidden.
  * @property {MenuPosition | null} menuPosition
  */
@@ -36,7 +35,7 @@ export function parseState(raw) {
     session: parseSession(raw[STORAGE_KEYS.session]),
     settings: parseSettings(raw[STORAGE_KEYS.settings]),
     coins: sanitizeLedger(raw[STORAGE_KEYS.coins]),
-    darkSites: parseSiteFlags(raw[STORAGE_KEYS.darkSites]),
+    originalColourSites: parseSiteFlags(raw[STORAGE_KEYS.originalColourSites]),
     hiddenSites: parseSiteFlags(raw[STORAGE_KEYS.hiddenSites]),
     menuPosition: isValidMenuPosition(raw[STORAGE_KEYS.menuPosition])
       ? /** @type {MenuPosition} */ (raw[STORAGE_KEYS.menuPosition])
@@ -65,6 +64,7 @@ export function parseSettings(value) {
       ? sanitizeSiteList(v.socialSites)
       : [...DEFAULT_SETTINGS.socialSites],
     debug: typeof v.debug === 'boolean' ? v.debug : DEFAULT_SETTINGS.debug,
+    darkPages: typeof v.darkPages === 'boolean' ? v.darkPages : DEFAULT_SETTINGS.darkPages,
   };
 }
 
@@ -108,7 +108,7 @@ export async function saveCoins(coins) {
 
 /**
  * Turn a per-site switch on or off. Only sites with the switch on are stored.
- * @param {typeof STORAGE_KEYS.darkSites | typeof STORAGE_KEYS.hiddenSites} key
+ * @param {typeof STORAGE_KEYS.originalColourSites | typeof STORAGE_KEYS.hiddenSites} key
  * @param {string} site
  * @param {boolean} on
  */
@@ -121,11 +121,12 @@ export async function saveSiteFlag(key, site, on) {
 }
 
 /**
- * Show one site in dark page colours, or in its own colours again.
+ * Keep one site in its original colours while dark page colours are on, or not.
  * @param {string} site
- * @param {boolean} dark
+ * @param {boolean} keep
  */
-export const saveDarkSite = (site, dark) => saveSiteFlag(STORAGE_KEYS.darkSites, site, dark);
+export const saveOriginalColourSite = (site, keep) =>
+  saveSiteFlag(STORAGE_KEYS.originalColourSites, site, keep);
 
 /**
  * Hide Meadow on one site, or show it there again.

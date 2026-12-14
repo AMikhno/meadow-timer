@@ -1,12 +1,17 @@
 /**
  * Options page: social media list, sound, sites where Meadow is hidden,
- * per-site dark page colours, test mode and data controls. Reads and writes chrome.storage.local directly; open tabs
+ * dark page colours (with exceptions), test mode and data controls. Reads and writes chrome.storage.local directly; open tabs
  * pick up changes through storage events.
  */
 import { DEFAULT_SOCIAL_SITES, STORAGE_KEYS } from '../shared/constants.js';
 import { playChime } from '../shared/chime.js';
 import { normalizeSite } from '../shared/sites.js';
-import { loadState, saveDarkSite, saveHiddenSite, updateSettings } from '../shared/storage.js';
+import {
+  loadState,
+  saveHiddenSite,
+  saveOriginalColourSite,
+  updateSettings,
+} from '../shared/storage.js';
 
 /** @param {string} id */
 const $ = (id) => /** @type {HTMLElement} */ (document.getElementById(id));
@@ -19,8 +24,9 @@ const volume = /** @type {HTMLInputElement} */ ($('volume'));
 const volumeValue = $('volume-value');
 const muted = /** @type {HTMLInputElement} */ ($('muted'));
 const debug = /** @type {HTMLInputElement} */ ($('debug'));
-const darkList = $('dark-list');
-const darkEmpty = $('dark-empty');
+const darkPages = /** @type {HTMLInputElement} */ ($('dark-pages'));
+const originalSection = $('original-section');
+const originalList = $('original-list');
 const hiddenList = $('hidden-list');
 const hiddenEmpty = $('hidden-empty');
 
@@ -28,7 +34,7 @@ const hiddenEmpty = $('hidden-empty');
 let audio = null;
 
 async function render() {
-  const { settings, darkSites, hiddenSites } = await loadState();
+  const { settings, originalColourSites, hiddenSites } = await loadState();
 
   siteList.replaceChildren(
     ...settings.socialSites.map((site) => chip(site, `Remove ${site}`, () => removeSite(site))),
@@ -38,13 +44,15 @@ async function render() {
   muted.checked = settings.muted;
   debug.checked = settings.debug;
 
-  const dark = Object.keys(darkSites).sort();
-  darkList.replaceChildren(
-    ...dark.map((site) =>
-      chip(site, `Show ${site} in original colours`, () => saveDarkSite(site, false)),
-    ),
+  darkPages.checked = settings.darkPages;
+  originalSection.hidden = !settings.darkPages;
+  originalList.replaceChildren(
+    ...Object.keys(originalColourSites)
+      .sort()
+      .map((site) =>
+        chip(site, `Show ${site} in dark colours too`, () => saveOriginalColourSite(site, false)),
+      ),
   );
-  darkEmpty.hidden = dark.length > 0;
 
   const hidden = Object.keys(hiddenSites).sort();
   hiddenList.replaceChildren(
@@ -95,9 +103,9 @@ siteFlagForm(
   (s) => s.hiddenSites,
 );
 siteFlagForm(
-  'dark',
-  (site) => saveDarkSite(site, true),
-  (s) => s.darkSites,
+  'original',
+  (site) => saveOriginalColourSite(site, true),
+  (s) => s.originalColourSites,
 );
 
 /**
@@ -165,6 +173,7 @@ volume.addEventListener(
 );
 muted.addEventListener('change', () => void updateSettings({ muted: muted.checked }));
 debug.addEventListener('change', () => void updateSettings({ debug: debug.checked }));
+darkPages.addEventListener('change', () => void updateSettings({ darkPages: darkPages.checked }));
 
 /** @param {import('../shared/constants.js').ChimeKind} kind */
 async function testChime(kind) {
@@ -186,7 +195,7 @@ $('clear').addEventListener('click', async () => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (
     area === 'local' &&
-    [STORAGE_KEYS.settings, STORAGE_KEYS.darkSites, STORAGE_KEYS.hiddenSites].some(
+    [STORAGE_KEYS.settings, STORAGE_KEYS.originalColourSites, STORAGE_KEYS.hiddenSites].some(
       (key) => key in changes,
     )
   )

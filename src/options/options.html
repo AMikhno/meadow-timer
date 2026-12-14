@@ -85,24 +85,34 @@
 
       <section class="card" aria-labelledby="dark-title">
         <h2 id="dark-title">Dark page colours</h2>
-        <p class="lead">
-          Show bright websites in dark colours, site by site. Photos and videos keep their colours,
-          and pages that are already dark are left as they are. Subdomains count too.
-        </p>
-        <ul id="dark-list" class="chips" aria-live="polite"></ul>
-        <p id="dark-empty" class="empty">No sites are shown in dark colours.</p>
-        <form id="dark-form" class="inline-form" novalidate>
-          <label for="dark-input" class="visually-hidden">Site to show in dark colours</label>
-          <input
-            id="dark-input"
-            type="text"
-            placeholder="e.g. en.wikipedia.org"
-            autocomplete="off"
-            spellcheck="false"
-          />
-          <button type="submit" class="secondary">Make dark</button>
-        </form>
-        <p id="dark-error" class="error" role="alert" hidden></p>
+        <label class="switch">
+          <input id="dark-pages" type="checkbox" />
+          <span>
+            Show websites in dark colours. Photos and videos keep their colours, and pages that are
+            already dark are left as they are.
+          </span>
+        </label>
+        <div id="original-section" class="sub-section" hidden>
+          <h3>Keep original colours on these sites</h3>
+          <p class="lead">
+            For sites that look wrong in dark colours, such as maps or photo editors.
+          </p>
+          <ul id="original-list" class="chips" aria-live="polite"></ul>
+          <form id="original-form" class="inline-form" novalidate>
+            <label for="original-input" class="visually-hidden"
+              >Site to keep in its original colours</label
+            >
+            <input
+              id="original-input"
+              type="text"
+              placeholder="e.g. maps.google.com"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="submit" class="secondary">Keep colours</button>
+          </form>
+          <p id="original-error" class="error" role="alert" hidden></p>
+        </div>
       </section>
 
       <section class="card" aria-labelledby="test-title">

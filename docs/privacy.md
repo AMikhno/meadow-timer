@@ -15,14 +15,14 @@ Meadow saves the following in Chrome's extension storage (`chrome.storage.local`
 - the current session's start and end time;
 - the number of coins you earned on each day of the last few weeks;
 - your settings: volume, mute, test mode, and your list of social media sites;
-- the sites you chose to show in dark page colours, and the sites where you hid Meadow (their hostnames, such as `example.com`);
+- whether dark page colours are on, the sites you keep in their original colours, and the sites where you hid Meadow (their hostnames, such as `example.com`);
 - where you placed the menu flower on screen.
 
 This data never leaves your device. It is not synced to your Google account. You can delete all of it at any time with **Clear all Meadow data** on the settings page, or by removing the extension.
 
 ## Web pages you visit
 
-To draw the meadow, Meadow runs on the web pages you open. On each page it reads only the page's hostname (for example `youtube.com`) and compares it, locally, with your lists of social media sites, hidden sites and dark-colour sites. It does not read page content, does not record your browsing history, and does not send addresses anywhere.
+To draw the meadow, Meadow runs on the web pages you open. On each page it reads only the page's hostname (for example `youtube.com`) and compares it, locally, with your lists of social media sites, hidden sites and original-colour sites. It does not read page content, does not record your browsing history, and does not send addresses anywhere.
 
 ## Network access
 
