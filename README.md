@@ -54,10 +54,10 @@ Click the Meadow icon in the toolbar to open the settings and turn on **Try it q
 - Visit youtube.com during a session: open flowers fold shut and a short chime plays once. Switching away and back within three minutes stays quiet.
 - Drag the lily somewhere else, reload, resize the window: it stays where you put it and on screen.
 - Panel: **Hide on this site** removes Meadow from that site; it stays hidden after a reload and comes back when the site is removed in the settings.
-- Settings: add a light site under **Dark page colours**: it inverts at once; a page that is already dark is left as is.
+- Settings: turn on **Dark page colours**: open light pages invert at once, pages that are already dark are left as they are, and sites under **Keep original colours** stay as they are.
 - Click **Reset** under the lily: the session ends, the label shows **Undo** for six seconds, then **Start**.
 - Fullscreen a YouTube video: the meadow hides.
-- Settings: add and remove social, hidden and dark sites, change volume, mute, play both chimes.
+- Settings: add and remove social and hidden sites and original-colour exceptions, change volume, mute, play both chimes.
 
 ## Scripts
 
@@ -152,8 +152,8 @@ Choices made where the brief left room; all easy to revisit.
 - **Flowers keep their petals.** Fallen petals drift from the flowers, but the flowers stay full: bare stems would read as wilting. Petals on the grass are capped at 120 (two hours) to keep the page light.
 - **Site chime:** plays when a tab on a listed site becomes visible during a session, then stays quiet for that site for three minutes, so flipping between tabs doesn't chime each time. Ordinary tab switches never make a sound. Flowers fold shut a moment after the page appears, so the fold itself is visible.
 - **The end chime** is two soft strikes (C6, then E6) on a modelled glass/metal bar with inharmonic partials, about 2 s of ring. The site chime is a single, quieter, 0.5 s strike. The default volume is 35%.
-- **Dark page colours** live in the settings rather than the panel, so the panel stays about the timer (and the store's single-purpose rule stays easy to meet). They use `invert(1) hue-rotate(180deg)` on the page, with photos, video, canvas and iframes inverted back. A page counts as already dark when its background's relative luminance is under 0.2. The overlay is drawn in the browser's top layer, outside that filter, so its colours stay exact.
-- **Hide on this site** is one click in the panel and has no confirmation; the settings list the hidden sites to bring Meadow back. Hidden, dark and social sites all match subdomains (`google.com` covers `meet.google.com`).
+- **Dark page colours** are one switch in the settings (off by default) that covers every site, with a short list of sites to keep in their original colours (maps, photo editors). They live in the settings rather than the panel, so the panel stays about the timer and the store's single-purpose rule stays easy to meet. They use `invert(1) hue-rotate(180deg)` on the page, with photos, video, canvas and iframes inverted back. A page counts as already dark when its background's relative luminance is under 0.2. The overlay is drawn in the browser's top layer, outside that filter, so its colours stay exact.
+- **Hide on this site** is one click in the panel and has no confirmation; the settings list the hidden sites to bring Meadow back. Hidden, original-colour and social sites all match subdomains (`google.com` covers `meet.google.com`).
 - **Toolbar icon** opens the settings page; there is no popup, so nothing new to learn.
 - **Reduced motion.** With the operating system's "Reduce motion" on, changes apply without transitions and petals appear in place.
 - **Keyboard.** The lily is a button: Enter or Space opens the panel, arrow keys move it (Shift for bigger steps), Escape closes the panel.

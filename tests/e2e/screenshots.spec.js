@@ -86,7 +86,7 @@ test('store screenshots', async ({ context, server, meadow }) => {
 
   // Dark page colours (kept for reference; not used in the store listing).
   await page.keyboard.press('Escape');
-  await meadow.set({ darkSites: { localhost: true } });
+  await meadow.set({ settings: { darkPages: true } });
   await page.reload();
   await waitForOverlay(page);
   await framedScreenshot(context, {
@@ -94,8 +94,8 @@ test('store screenshots', async ({ context, server, meadow }) => {
     path: `${DIR}/6-dark-page-colours.png`,
     address: NEWS,
     step: 'Page colours',
-    title: 'Dark page colours, site by site',
-    text: 'Choose bright websites to show dark in the settings. Meadow keeps its own colours either way.',
+    title: 'Dark page colours, if you like',
+    text: 'Turn bright websites dark with one switch in the settings. Meadow keeps its own colours.',
   });
 });
 

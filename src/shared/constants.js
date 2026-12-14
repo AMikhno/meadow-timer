@@ -56,7 +56,14 @@ export const DEFAULT_SOCIAL_SITES = Object.freeze([
   'tiktok.com',
 ]);
 
-/** @typedef {{ volume: number, muted: boolean, socialSites: string[], debug: boolean }} Settings */
+/**
+ * @typedef {object} Settings
+ * @property {number} volume
+ * @property {boolean} muted
+ * @property {string[]} socialSites
+ * @property {boolean} debug
+ * @property {boolean} darkPages  Show every bright website in dark colours.
+ */
 
 /** @type {Readonly<Settings>} */
 export const DEFAULT_SETTINGS = Object.freeze({
@@ -64,6 +71,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   muted: false,
   socialSites: [...DEFAULT_SOCIAL_SITES],
   debug: false,
+  darkPages: false,
 });
 
 /** Keys in chrome.storage.local. */
@@ -71,7 +79,8 @@ export const STORAGE_KEYS = Object.freeze({
   session: 'session',
   settings: 'settings',
   coins: 'coins',
-  darkSites: 'darkSites',
+  /** Sites kept in their original colours while dark page colours are on. */
+  originalColourSites: 'originalColourSites',
   hiddenSites: 'hiddenSites',
   menuPosition: 'menuPosition',
 });

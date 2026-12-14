@@ -254,34 +254,38 @@ test.describe('social media sites', () => {
 });
 
 test.describe('page colours', () => {
-  test('a site set to Dark in the settings is shown inverted', async ({
+  test('dark colours apply to every light site, except kept ones', async ({
     context,
     server,
     meadow,
   }) => {
-    await meadow.set({ darkSites: { localhost: true } });
+    await meadow.set({ settings: { darkPages: true } });
     const page = await context.newPage();
     await page.goto(server.url('light.html'));
     await waitForOverlay(page);
     await expect(page.locator('#meadow-timer-page-colours')).toHaveCount(1);
-    // The panel has no colour switch any more: it lives in the settings.
+    await page.goto(server.url('light.html', '127.0.0.1'));
+    await waitForOverlay(page);
+    await expect(page.locator('#meadow-timer-page-colours')).toHaveCount(1);
+    // The panel has no colour switch: it lives in the settings.
     await overlay(page, '.menu-flower').click();
     await expect(overlay(page, '.panel')).not.toContainText('Dark');
 
-    // A different site keeps its original colours.
-    await page.goto(server.url('light.html', '127.0.0.1'));
-    await waitForOverlay(page);
-    await expect(page.locator('#meadow-timer-page-colours')).toHaveCount(0);
-
-    // Turning it off applies without a reload.
+    // A site kept in its original colours switches back at once.
     await page.goto(server.url('light.html'));
     await waitForOverlay(page);
-    await meadow.set({ darkSites: {} });
+    await meadow.set({ originalColourSites: { localhost: true } });
+    await expect(page.locator('#meadow-timer-page-colours')).toHaveCount(0);
+
+    // Turning the setting off applies everywhere without a reload.
+    await page.goto(server.url('light.html', '127.0.0.1'));
+    await waitForOverlay(page);
+    await meadow.set({ settings: { darkPages: false } });
     await expect(page.locator('#meadow-timer-page-colours')).toHaveCount(0);
   });
 
   test('pages that are already dark are left alone', async ({ context, server, meadow }) => {
-    await meadow.set({ darkSites: { localhost: true } });
+    await meadow.set({ settings: { darkPages: true } });
     const page = await context.newPage();
     await page.goto(server.url('dark.html'));
     await waitForOverlay(page);
@@ -353,7 +357,7 @@ test.describe('options page', () => {
     await expect(page.locator('#site-list')).not.toContainText('tiktok.com');
   });
 
-  test('edits the hidden and dark site lists', async ({ context, worker, meadow }) => {
+  test('edits the hidden sites and dark page colours', async ({ context, worker, meadow }) => {
     const extensionId = new URL(worker.url()).host;
     const page = await context.newPage();
     await page.goto(`chrome-extension://${extensionId}/options/options.html`);
@@ -362,12 +366,17 @@ test.describe('options page', () => {
     await page.fill('#hidden-input', 'https://meet.google.com/abc-defg-hij');
     await page.click('#hidden-form button[type=submit]');
     await expect(page.locator('#hidden-list')).toContainText('meet.google.com');
-    await page.fill('#dark-input', 'en.wikipedia.org');
-    await page.click('#dark-form button[type=submit]');
-    await expect(page.locator('#dark-list')).toContainText('en.wikipedia.org');
+    // Exceptions only show once dark colours are on.
+    await expect(page.locator('#original-section')).toBeHidden();
+    await page.check('#dark-pages');
+    await expect(page.locator('#original-section')).toBeVisible();
+    await page.fill('#original-input', 'maps.google.com');
+    await page.click('#original-form button[type=submit]');
+    await expect(page.locator('#original-list')).toContainText('maps.google.com');
     const stored = await meadow.get();
     expect(stored.hiddenSites).toEqual({ 'meet.google.com': true });
-    expect(stored.darkSites).toEqual({ 'en.wikipedia.org': true });
+    expect(stored.settings.darkPages).toBe(true);
+    expect(stored.originalColourSites).toEqual({ 'maps.google.com': true });
 
     await page.click('button[aria-label="Show Meadow on meet.google.com again"]');
     await expect(page.locator('#hidden-list li')).toHaveCount(0);

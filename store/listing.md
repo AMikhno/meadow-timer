@@ -43,7 +43,7 @@ The manifest's `short_name` is **Meadow**.
 > While a session is running, the flowers fold shut on sites like YouTube, Reddit or Instagram, with a short chime when you arrive. Edit the list in the settings.
 >
 > YOUR SETTINGS
-> Hide Meadow on sites where you don't want it, such as video calls, with one click from the panel. Change the chime volume, and optionally show chosen websites in darker colours.
+> Hide Meadow on sites where you don't want it, such as video calls, with one click from the panel. Change the chime volume, and optionally show websites in dark colours.
 >
 > PRIVATE BY DESIGN
 > Meadow has no account, no analytics and no servers. Your sessions, coins and settings stay on your device. Page addresses are only checked locally against your lists of sites.
