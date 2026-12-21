@@ -8,7 +8,13 @@ import { coinsOn, weekSummary } from '../shared/coins.js';
 import { sendToBackground } from '../shared/messages.js';
 import { isExpired, sessionView } from '../shared/session.js';
 import { matchesSite, siteKey } from '../shared/sites.js';
-import { loadState, parseState, saveHiddenSite, saveMenuPosition } from '../shared/storage.js';
+import {
+  loadState,
+  parseState,
+  saveHiddenSite,
+  saveMenuPosition,
+  updateSettings,
+} from '../shared/storage.js';
 import { applyDarkMode, isPageDark } from './dark-mode.js';
 import { HOST_TAG, Overlay } from './overlay/overlay.js';
 
@@ -45,7 +51,8 @@ async function main() {
 
   const isListed = () => matchesSite(location.hostname, state.settings.socialSites);
   // Site lists match subdomains too, like the social media list.
-  const isHidden = () => matchesSite(location.hostname, Object.keys(state.hiddenSites));
+  const isHidden = () =>
+    state.settings.hideEverywhere || matchesSite(location.hostname, Object.keys(state.hiddenSites));
   const isDark = () =>
     state.settings.darkPages &&
     !matchesSite(location.hostname, Object.keys(state.originalColourSites));
@@ -75,8 +82,10 @@ async function main() {
         minutes === 'debug' ? { type: MSG.START, debug: true } : { type: MSG.START, minutes },
       ),
     reset: async () => (await sendToBackground({ type: MSG.RESET }))?.sessionId ?? null,
+    restart: async () => (await sendToBackground({ type: MSG.RESTART }))?.sessionId ?? null,
     undoReset: (sessionId) => void sendToBackground({ type: MSG.UNDO_RESET, sessionId }),
     hideHere: () => void saveHiddenSite(site, true),
+    hideEverywhere: () => void updateSettings({ hideEverywhere: true }),
     openOptions: () => void sendToBackground({ type: MSG.OPEN_OPTIONS }),
     move: (position) => void saveMenuPosition(position),
     model: menuModel,
@@ -137,7 +146,8 @@ async function main() {
     }
   };
   const announceArrival = () => {
-    if (activeSession() && isListed() && document.visibilityState === 'visible') {
+    // No site chime while Meadow is hidden here: hiding means "leave me alone".
+    if (activeSession() && isListed() && !isHidden() && document.visibilityState === 'visible') {
       void sendToBackground({ type: MSG.SITE_ARRIVED, site });
     }
   };

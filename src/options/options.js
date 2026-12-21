@@ -25,6 +25,7 @@ const volumeValue = $('volume-value');
 const muted = /** @type {HTMLInputElement} */ ($('muted'));
 const debug = /** @type {HTMLInputElement} */ ($('debug'));
 const darkPages = /** @type {HTMLInputElement} */ ($('dark-pages'));
+const hideEverywhere = /** @type {HTMLInputElement} */ ($('hide-everywhere'));
 const originalSection = $('original-section');
 const originalList = $('original-list');
 const hiddenList = $('hidden-list');
@@ -45,6 +46,7 @@ async function render() {
   debug.checked = settings.debug;
 
   darkPages.checked = settings.darkPages;
+  hideEverywhere.checked = settings.hideEverywhere;
   originalSection.hidden = !settings.darkPages;
   originalList.replaceChildren(
     ...Object.keys(originalColourSites)
@@ -174,6 +176,10 @@ volume.addEventListener(
 muted.addEventListener('change', () => void updateSettings({ muted: muted.checked }));
 debug.addEventListener('change', () => void updateSettings({ debug: debug.checked }));
 darkPages.addEventListener('change', () => void updateSettings({ darkPages: darkPages.checked }));
+hideEverywhere.addEventListener(
+  'change',
+  () => void updateSettings({ hideEverywhere: hideEverywhere.checked }),
+);
 
 /** @param {import('../shared/constants.js').ChimeKind} kind */
 async function testChime(kind) {

@@ -63,6 +63,7 @@ export const DEFAULT_SOCIAL_SITES = Object.freeze([
  * @property {string[]} socialSites
  * @property {boolean} debug
  * @property {boolean} darkPages  Show every bright website in dark colours.
+ * @property {boolean} hideEverywhere  Meadow is hidden on every page (toolbar icon or shortcut).
  */
 
 /** @type {Readonly<Settings>} */
@@ -72,6 +73,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   socialSites: [...DEFAULT_SOCIAL_SITES],
   debug: false,
   darkPages: false,
+  hideEverywhere: false,
 });
 
 /** Keys in chrome.storage.local. */
@@ -95,11 +97,15 @@ export const SESSION_STORAGE_KEYS = Object.freeze({
 export const MSG = Object.freeze({
   START: 'session/start',
   RESET: 'session/reset',
+  RESTART: 'session/restart',
   UNDO_RESET: 'session/undo-reset',
   OPEN_OPTIONS: 'options/open',
   SITE_ARRIVED: 'site/arrived',
   PLAY_CHIME: 'offscreen/play-chime',
 });
+
+/** Keyboard command (manifest `commands`) that hides or shows Meadow everywhere. */
+export const TOGGLE_COMMAND = 'toggle-visibility';
 
 export const ALARMS = Object.freeze({
   HALFWAY: 'meadow/halfway',

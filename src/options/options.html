@@ -14,7 +14,10 @@
         <img src="../icons/icon-128.png" alt="" width="56" height="56" />
         <div>
           <h1>Meadow</h1>
-          <p>A calm visual timer. Start a session from the flower in the corner of any page.</p>
+          <p>
+            A calm visual timer. Start a session from the flower in the corner of any page. The
+            Meadow toolbar icon hides or shows it.
+          </p>
         </div>
       </header>
 
@@ -61,11 +64,20 @@
       </section>
 
       <section class="card" aria-labelledby="hidden-title">
-        <h2 id="hidden-title">Hidden on these sites</h2>
+        <h2 id="hidden-title">Hiding Meadow</h2>
+        <label class="switch">
+          <input id="hide-everywhere" type="checkbox" />
+          <span>
+            Hide Meadow on every page. Your session keeps running. Clicking the Meadow toolbar icon,
+            or pressing <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>, does the same and shows it
+            again.
+          </span>
+        </label>
+        <h3>Always hidden on these sites</h3>
         <p class="lead">
-          Meadow doesn’t draw anything on these sites, for example video calls or editors where the
-          bottom of the page matters. Hide a site from the panel (“Hide on this site”) or add it
-          here; remove it to show Meadow there again. Subdomains count too.
+          For example video calls or editors where the bottom of the page matters. Hide a site from
+          the panel (Hide: “This site”) or add it here; remove it to show Meadow there again.
+          Subdomains count too.
         </p>
         <ul id="hidden-list" class="chips" aria-live="polite"></ul>
         <p id="hidden-empty" class="empty">Meadow is shown on every site.</p>

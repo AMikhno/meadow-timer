@@ -41,9 +41,11 @@ const KEY_NUDGE_PX = 16;
 /**
  * @typedef {object} MenuActions
  * @property {(minutes: number | 'debug') => void} start
- * @property {() => Promise<string | null>} reset   Resolves with the id of the session that was reset.
+ * @property {() => Promise<string | null>} reset    End the session. Resolves with the ended session's id.
+ * @property {() => Promise<string | null>} restart  Start the same length again from now. Resolves with the replaced session's id.
  * @property {(sessionId: string) => void} undoReset
  * @property {() => void} hideHere   Hide Meadow on this site (shown again from the settings).
+ * @property {() => void} hideEverywhere  Hide Meadow on every page (shown again from the toolbar icon).
  * @property {() => void} openOptions
  * @property {(pos: import('../../shared/geometry.js').MenuPosition) => void} move
  * @property {() => MenuModel} model  Fresh model, used for the panel's live clock.
@@ -100,7 +102,7 @@ export class Menu {
     });
     fb.addEventListener('keydown', (e) => this.onFlowerKey(e));
 
-    this.ui.resetPill.addEventListener('click', () => void this.onResetPill());
+    this.ui.resetPill.addEventListener('click', () => void this.onPill());
   }
 
   /** Hover intent (mouse only; touch and pen use click). @param {HTMLElement} target */
@@ -133,10 +135,15 @@ export class Menu {
       if (e.key === 'Enter') this.startCustom();
     });
     p.customInput.addEventListener('input', () => p.customInput.removeAttribute('aria-invalid'));
-    p.resetButton.addEventListener('click', () => void this.actions.reset());
-    p.hideButton.addEventListener('click', () => {
+    p.restartButton.addEventListener('click', () => void this.withUndo(this.actions.restart));
+    p.resetButton.addEventListener('click', () => void this.withUndo(this.actions.reset));
+    p.hideHereButton.addEventListener('click', () => {
       this.setOpen(false);
       this.actions.hideHere();
+    });
+    p.hideAllButton.addEventListener('click', () => {
+      this.setOpen(false);
+      this.actions.hideEverywhere();
     });
     p.optionsLink.addEventListener('click', () => this.actions.openOptions());
 
@@ -252,7 +259,8 @@ export class Menu {
     if (this.open) this.positionPanel();
   }
 
-  async onResetPill() {
+  /** The label under the flower: Undo, else Restart the session, else open the menu to start one. */
+  async onPill() {
     if (this.undo) {
       const { sessionId, timer } = this.undo;
       clearTimeout(timer);
@@ -261,10 +269,19 @@ export class Menu {
       return;
     }
     if (!this.model?.session) {
-      this.setOpen(true, { pinned: true }); // nothing to reset: show the menu instead
+      this.setOpen(true, { pinned: true }); // nothing running: show the menu to pick a length
       return;
     }
-    const sessionId = await this.actions.reset();
+    await this.withUndo(this.actions.restart);
+  }
+
+  /**
+   * End or restart the session, then offer Undo on the flower's label for a few seconds.
+   * @param {() => Promise<string | null>} action  Resolves with the replaced session's id.
+   */
+  async withUndo(action) {
+    if (this.undo) clearTimeout(this.undo.timer);
+    const sessionId = await action();
     if (sessionId) {
       this.setUndo({ sessionId, timer: setTimeout(() => this.setUndo(null), UNDO_WINDOW_MS) });
     }
@@ -276,15 +293,15 @@ export class Menu {
     this.renderPill();
   }
 
-  /** The label under the flower: Undo right after a reset, Reset while a session runs, otherwise Start. */
+  /** The label under the flower: Undo right after a change, Restart while a session runs, otherwise Start. */
   renderPill() {
     const pill = this.ui.resetPill;
     const idle = !this.undo && !this.model?.session;
     const [text, label] = this.undo
-      ? ['Undo', 'Undo reset']
+      ? ['Undo', 'Undo: bring the previous session back']
       : idle
         ? ['Start', 'Start a session: open the menu']
-        : ['Reset', 'Reset session'];
+        : ['Restart', 'Restart: a new session of the same length, from now'];
     if (pill.textContent !== text) pill.textContent = text;
     pill.setAttribute('aria-label', label);
     pill.classList.toggle('start-cue', idle);
@@ -387,6 +404,7 @@ export class Menu {
     p.debugButton.hidden = !model.debug;
     p.presets.classList.toggle('with-debug', model.debug);
     p.resetButton.disabled = !session;
+    p.restartButton.disabled = !session;
 
     if (model.coinsToday === 0) {
       p.todayCoins.replaceChildren(el('span', { class: 'dim small' }, ['No coins yet']));
@@ -545,16 +563,40 @@ function createPanel() {
     startButton,
   ]);
 
-  const resetButton = el('button', { class: 'outline', type: 'button' }, ['Reset session']);
-  const hideButton = el(
+  const restartButton = el(
+    'button',
+    { class: 'outline', type: 'button', title: 'A new session of the same length, from now' },
+    ['Restart'],
+  );
+  const resetButton = el('button', { class: 'outline', type: 'button' }, ['End session']);
+  const hideHereButton = el(
     'button',
     {
-      class: 'outline',
+      class: 'chip-button',
       type: 'button',
-      title: 'Show it here again from Meadow’s settings (toolbar icon).',
+      'aria-label': 'Hide Meadow on this site',
+      title: 'Show it here again from Meadow’s settings',
     },
-    ['Hide on this site'],
+    ['This site'],
   );
+  const hideAllButton = el(
+    'button',
+    {
+      class: 'chip-button',
+      type: 'button',
+      'aria-label': 'Hide Meadow everywhere',
+      title: 'Click the Meadow toolbar icon, or press Alt+Shift+M, to show it again',
+    },
+    ['Everywhere'],
+  );
+  const hideRow = el('div', { class: 'hide-row' }, [
+    el('span', { class: 'muted' }, ['Hide']),
+    hideHereButton,
+    hideAllButton,
+  ]);
+  const hideHint = el('p', { class: 'hint' }, [
+    'Bring it back with the Meadow toolbar icon or Alt+Shift+M.',
+  ]);
 
   const todayCoins = el('span', { class: 'today-coins' });
   const weekTotal = el('span', { class: 'gold-strong' });
@@ -594,7 +636,8 @@ function createPanel() {
         presets,
         custom,
       ]),
-      el('div', { class: 'actions' }, [resetButton, hideButton]),
+      el('div', { class: 'actions' }, [restartButton, resetButton]),
+      el('div', { class: 'section tight' }, [hideRow, hideHint]),
       stats,
       optionsLink,
     ],
@@ -608,8 +651,10 @@ function createPanel() {
     presets,
     customInput,
     startButton,
+    restartButton,
     resetButton,
-    hideButton,
+    hideHereButton,
+    hideAllButton,
     todayCoins,
     weekTotal,
     weekBars,

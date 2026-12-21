@@ -37,13 +37,16 @@ The manifest's `short_name` is **Meadow**.
 > Designed with ADHD adults in mind, and for anyone who loses track of time. Everything moves slowly: no loops, no pulsing, nothing crossing the page.
 >
 > THE MENU FLOWER
-> Hover or click the lily to open a small panel with the time, the time left, 15 / 25 / 45 / 60-minute presets or your own length, and your coins for today and this week. Drag the lily anywhere; it remembers where you put it.
+> Hover or click the lily to open a small panel with the time, the time left, 15 / 25 / 45 / 60-minute presets or your own length, and your coins for today and this week. Drag the lily anywhere; it remembers where you put it. One click on Restart starts the same length again.
+>
+> HIDE IT WHEN YOU NEED TO
+> Click the Meadow toolbar icon, or press Alt+Shift+M, to hide Meadow on every page, for a meeting or screen share; click again to bring it back. Your session keeps running. You can also hide it on single sites, such as video calls.
 >
 > SOCIAL MEDIA SITES
 > While a session is running, the flowers fold shut on sites like YouTube, Reddit or Instagram, with a short chime when you arrive. Edit the list in the settings.
 >
 > YOUR SETTINGS
-> Hide Meadow on sites where you don't want it, such as video calls, with one click from the panel. Change the chime volume, and optionally show websites in dark colours.
+> Change the chime volume, manage the sites where Meadow stays hidden, and optionally show websites in dark colours.
 >
 > PRIVATE BY DESIGN
 > Meadow has no account, no analytics and no servers. Your sessions, coins and settings stay on your device. Page addresses are only checked locally against your lists of sites.

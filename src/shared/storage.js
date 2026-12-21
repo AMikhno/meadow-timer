@@ -65,6 +65,8 @@ export function parseSettings(value) {
       : [...DEFAULT_SETTINGS.socialSites],
     debug: typeof v.debug === 'boolean' ? v.debug : DEFAULT_SETTINGS.debug,
     darkPages: typeof v.darkPages === 'boolean' ? v.darkPages : DEFAULT_SETTINGS.darkPages,
+    hideEverywhere:
+      typeof v.hideEverywhere === 'boolean' ? v.hideEverywhere : DEFAULT_SETTINGS.hideEverywhere,
   };
 }
 

@@ -79,7 +79,7 @@ test.describe('overlay', () => {
 });
 
 test.describe('menu panel', () => {
-  test('starts, shows time left, resets and undoes', async ({ context, server, meadow }) => {
+  test('starts, shows time left, ends and undoes', async ({ context, server, meadow }) => {
     const page = await context.newPage();
     await page.goto(server.url('light.html'));
     await waitForOverlay(page);
@@ -110,14 +110,43 @@ test.describe('menu panel', () => {
       .poll(async () => (await meadow.get()).session?.endAt - (await meadow.get()).session?.startAt)
       .toBe(35 * 60_000);
 
-    // Reset from the flower's label, then undo.
-    await page.keyboard.press('Escape');
-    await overlay(page, '.reset-pill').click();
+    // End the session from the panel, then undo from the flower's label.
+    await overlay(page, '.outline').filter({ hasText: 'End session' }).click();
     await expect.poll(async () => (await meadow.get()).session).toBeUndefined();
     await expect(overlay(page, '.reset-pill')).toHaveText('Undo');
+    await page.keyboard.press('Escape');
     await overlay(page, '.reset-pill').click();
     await expect.poll(async () => Boolean((await meadow.get()).session)).toBe(true);
-    await expect(overlay(page, '.reset-pill')).toHaveText('Reset');
+    await expect(overlay(page, '.reset-pill')).toHaveText('Restart');
+  });
+
+  test('Restart under the flower starts the same length again, and can be undone', async ({
+    context,
+    server,
+    meadow,
+  }) => {
+    await meadow.setSession(45, 50); // finished five minutes ago
+    const before = (await meadow.get()).session;
+    const page = await context.newPage();
+    await page.goto(server.url('light.html'));
+    await waitForOverlay(page);
+    await expect(overlay(page, '.reset-pill')).toHaveText('Restart');
+
+    await overlay(page, '.reset-pill').click();
+    await expect.poll(async () => (await meadow.get()).session?.id).not.toBe(before.id);
+    const after = (await meadow.get()).session;
+    expect(after.endAt - after.startAt).toBe(45 * 60_000);
+    expect(Math.abs(after.startAt - Date.now())).toBeLessThan(5_000);
+    expect(after.completed).toBe(false);
+    await expect(overlay(page, '.meadow')).toHaveAttribute('data-state', 'active');
+    await expect(overlay(page, '.flower').first()).toHaveAttribute('data-stage', 'hidden');
+
+    // Undo brings the previous session back, with its alarms.
+    await expect(overlay(page, '.reset-pill')).toHaveText('Undo');
+    await overlay(page, '.reset-pill').click();
+    await expect.poll(async () => (await meadow.get()).session?.id).toBe(before.id);
+    const alarms = await meadow.evaluate(() => chrome.alarms.getAll());
+    expect(alarms.map((a) => a.name)).toEqual(['meadow/expire']);
   });
 
   test('opens on hover and closes when the pointer leaves', async ({ context, server }) => {
@@ -210,12 +239,15 @@ test.describe('coins', () => {
     expect(Math.abs(flower.x + flower.width / 2 - (pile.x + pile.width / 2))).toBeLessThan(1.5);
   });
 
-  test('resetting before the end earns nothing', async ({ context, server, meadow }) => {
+  test('restarting or ending before the end earns nothing', async ({ context, server, meadow }) => {
     await meadow.setSession(25, 10);
     const page = await context.newPage();
     await page.goto(server.url('light.html'));
     await waitForOverlay(page);
-    await overlay(page, '.reset-pill').click();
+    await overlay(page, '.reset-pill').click(); // Restart
+    await expect.poll(async () => (await meadow.get()).session?.id).not.toBe('test-session');
+    await overlay(page, '.menu-flower').click();
+    await overlay(page, '.outline').filter({ hasText: 'End session' }).click();
     await expect.poll(async () => (await meadow.get()).session).toBeUndefined();
     expect((await meadow.get()).coins).toBeUndefined();
   });
@@ -304,7 +336,7 @@ test.describe('hide on this site', () => {
     await page.goto(server.url('light.html'));
     await waitForOverlay(page);
     await overlay(page, '.menu-flower').click();
-    await overlay(page, '.outline').filter({ hasText: 'Hide on this site' }).click();
+    await overlay(page, '.chip-button').filter({ hasText: 'This site' }).click();
     await expect(page.locator('meadow-timer-overlay')).toHaveCount(0);
     expect((await meadow.get()).hiddenSites).toEqual({ localhost: true });
 
@@ -323,6 +355,35 @@ test.describe('hide on this site', () => {
       'data-stage',
       'bud',
     );
+  });
+
+  test('hides everywhere from the panel, and the toolbar state follows', async ({
+    context,
+    server,
+    meadow,
+  }) => {
+    await meadow.setSession(25, 5);
+    const page = await context.newPage();
+    await page.goto(server.url('light.html'));
+    await waitForOverlay(page);
+    await overlay(page, '.menu-flower').click();
+    await overlay(page, '.chip-button').filter({ hasText: 'Everywhere' }).click();
+    await expect(page.locator('meadow-timer-overlay')).toHaveCount(0);
+    expect((await meadow.get()).settings.hideEverywhere).toBe(true);
+    // The session keeps running; the toolbar icon says Meadow is off.
+    expect((await meadow.get()).session).toBeTruthy();
+    await expect.poll(() => meadow.evaluate(() => chrome.action.getBadgeText({}))).toBe('off');
+
+    // Other tabs follow, and showing it again (what the icon or shortcut does) restores it.
+    const other = await context.newPage();
+    await other.goto(server.url('light.html', '127.0.0.1'));
+    await other.waitForTimeout(500);
+    await expect(other.locator('meadow-timer-overlay')).toHaveCount(0);
+    const { settings } = await meadow.get();
+    await meadow.set({ settings: { ...settings, hideEverywhere: false } });
+    await expect(page.locator('meadow-timer-overlay .menu-flower')).toBeVisible();
+    await expect(other.locator('meadow-timer-overlay .menu-flower')).toBeVisible();
+    await expect.poll(() => meadow.evaluate(() => chrome.action.getBadgeText({}))).toBe('');
   });
 
   test('idle pages carry no panel, flowers or grass until needed', async ({ context, server }) => {

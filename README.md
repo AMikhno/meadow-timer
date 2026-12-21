@@ -20,7 +20,9 @@ Meadow timer is a general productivity tool. It is not a medical device and is n
 6. **Overrun**: about once a minute a petal drifts onto the grass. Nothing turns red, flashes or wilts.
 7. **Forgotten**: 12 hours after the end the session is cleared (the coin stays) and the label under the lily reads **Start**.
 
-Hover or click the lily in the corner to open the panel (time, time left, presets, custom length, reset, hide on this site, coins). Numbers only ever appear there.
+The label under the lily reads **Restart** while a session runs (a new session of the same length, from now) and **Start** when none does. Click the Meadow toolbar icon, or press **Alt+Shift+M** (Option+Shift+M on a Mac), to hide Meadow on every page and again to bring it back.
+
+Hover or click the lily in the corner to open the panel (time, time left, presets, custom length, restart, end session, hide, coins). Numbers only ever appear there.
 
 ## Install for development (load unpacked)
 
@@ -45,7 +47,7 @@ While editing, `npm run watch` rebuilds on every change; click the reload icon o
 
 ### Trying a whole session in two minutes
 
-Click the Meadow icon in the toolbar to open the settings and turn on **Try it quickly**. The panel then shows a dashed **2′** pill: a two-minute session where bulbs appear after one minute, flowers open over the last 40 seconds, and petals fall every six seconds instead of every minute.
+Right-click the Meadow icon in the toolbar, choose **Options**, and turn on **Try it quickly**. The panel then shows a dashed **2′** pill: a two-minute session where bulbs appear after one minute, flowers open over the last 40 seconds, and petals fall every six seconds instead of every minute.
 
 ### Manual test checklist
 
@@ -53,9 +55,10 @@ Click the Meadow icon in the toolbar to open the settings and turn on **Try it q
 - Open a second tab mid-session: it shows the same meadow at the same stage.
 - Visit youtube.com during a session: open flowers fold shut and a short chime plays once. Switching away and back within three minutes stays quiet.
 - Drag the lily somewhere else, reload, resize the window: it stays where you put it and on screen.
-- Panel: **Hide on this site** removes Meadow from that site; it stays hidden after a reload and comes back when the site is removed in the settings.
+- Click the toolbar icon (or press Alt+Shift+M): Meadow disappears from every tab and the icon shows **off**; click again and it comes back. The session keeps running.
+- Panel: Hide **This site** removes Meadow from that site; it stays hidden after a reload and comes back when the site is removed in the settings.
 - Settings: turn on **Dark page colours**: open light pages invert at once, pages that are already dark are left as they are, and sites under **Keep original colours** stay as they are.
-- Click **Reset** under the lily: the session ends, the label shows **Undo** for six seconds, then **Start**.
+- Click **Restart** under the lily: a new session of the same length starts at once, and the label shows **Undo** for six seconds. **End session** in the panel ends it instead, with the same Undo.
 - Fullscreen a YouTube video: the meadow hides.
 - Settings: add and remove social and hidden sites and original-colour exceptions, change volume, mute, play both chimes.
 
@@ -98,7 +101,7 @@ flowchart LR
   end
   SW[Background service worker<br/>sessions · alarms · coins] --> ST[(chrome.storage.local)]
   ST -- onChanged --> CS
-  CS -- start / reset / site arrived --> SW
+  CS -- start / restart / end / site arrived --> SW
   SW -- play chime --> OS[Offscreen document<br/>Web Audio]
   OP[Options page] --> ST
 ```
@@ -145,7 +148,7 @@ Choices made where the brief left room; all easy to revisit.
 - **System fonts.** Fraunces and Manrope are used when installed; otherwise a matching serif (Iowan Old Style on macOS) and sans-serif. Nothing is downloaded, and web fonts don't load reliably inside a Shadow DOM.
 - **A build step (esbuild).** Content scripts can't use ES modules, and sharing code between the page, background and options page matters more. Output is bundled but not minified, with a source banner, so review stays easy.
 - **Short sessions.** The flowers open over the last five minutes, or the last third of the session if that is shorter (a 15-minute session gets the full five minutes).
-- **The Reset label resets in one click,** then turns into **Undo** for six seconds. Forgiving beats a confirmation dialog.
+- **The Restart label restarts in one click** with the same length, so "go again" needs no menu; it then turns into **Undo** for six seconds. Forgiving beats a confirmation dialog. **End session** (in the panel) is for stopping without starting again.
 - **Overrun in the panel** shows as "Past the end +3:12" in soft lavender, not red. The page itself never shows numbers.
 - **Forgotten sessions end on their own** 12 hours after the end, so a session left running overnight doesn't keep flowers (and "+67:01:18") on every page. The label under the lily then reads **Start** in gold. Longer durations, if ever shown, read as days ("2d 19h").
 - **Coins under the lily** form a small pile centred under it: rows of 4, 3, 2 and 1 (10 coins), then "+N".
@@ -153,8 +156,8 @@ Choices made where the brief left room; all easy to revisit.
 - **Site chime:** plays when a tab on a listed site becomes visible during a session, then stays quiet for that site for three minutes, so flipping between tabs doesn't chime each time. Ordinary tab switches never make a sound. Flowers fold shut a moment after the page appears, so the fold itself is visible.
 - **The end chime** is two soft strikes (C6, then E6) on a modelled glass/metal bar with inharmonic partials, about 2 s of ring. The site chime is a single, quieter, 0.5 s strike. The default volume is 35%.
 - **Dark page colours** are one switch in the settings (off by default) that covers every site, with a short list of sites to keep in their original colours (maps, photo editors). They live in the settings rather than the panel, so the panel stays about the timer and the store's single-purpose rule stays easy to meet. They use `invert(1) hue-rotate(180deg)` on the page, with photos, video, canvas and iframes inverted back. A page counts as already dark when its background's relative luminance is under 0.2. The overlay is drawn in the browser's top layer, outside that filter, so its colours stay exact.
-- **Hide on this site** is one click in the panel and has no confirmation; the settings list the hidden sites to bring Meadow back. Hidden, original-colour and social sites all match subdomains (`google.com` covers `meet.google.com`).
-- **Toolbar icon** opens the settings page; there is no popup, so nothing new to learn.
+- **Hide this site** is one click in the panel and has no confirmation; the settings list the hidden sites to bring Meadow back. Hidden, original-colour and social sites all match subdomains (`google.com` covers `meet.google.com`).
+- **Toolbar icon and Alt+Shift+M hide Meadow everywhere** and show it again, for meetings, screen sharing or just a break, without uninstalling. The session keeps running and the end chime still plays; the social-site chime doesn't, while hidden. The badge reads **off** while hidden. Settings open from the icon's right-click **Options** item or the panel's Settings link. There is no popup, so nothing new to learn.
 - **Reduced motion.** With the operating system's "Reduce motion" on, changes apply without transitions and petals appear in place.
 - **Keyboard.** The lily is a button: Enter or Space opens the panel, arrow keys move it (Shift for bigger steps), Escape closes the panel.
 

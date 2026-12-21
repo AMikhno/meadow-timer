@@ -19,31 +19,42 @@ import {
   SESSION_STORAGE_KEYS,
   SITE_CHIME_COOLDOWN_MS,
   STORAGE_KEYS,
+  TOGGLE_COMMAND,
   UNDO_WINDOW_MS,
 } from '../shared/constants.js';
 import { createSession, isExpired, isValidSession, timeline } from '../shared/session.js';
 import { addCoin } from '../shared/coins.js';
 import { matchesSite, siteKey } from '../shared/sites.js';
 import { isBackgroundMessage } from '../shared/messages.js';
-import { loadState, saveCoins, saveSession } from '../shared/storage.js';
+import { loadState, saveCoins, saveSession, updateSettings } from '../shared/storage.js';
 import { playChimeOffscreen } from './audio.js';
 
 /** Only play the end chime if we notice the end within this long (e.g. not after a restart). */
 const LATE_CHIME_LIMIT_MS = MINUTE;
 
 /** @typedef {import('../shared/session.js').Session} Session */
-/** @typedef {{ session: Session, at: number }} LastReset */
+/**
+ * The session that was just ended or restarted, for the flower's Undo.
+ * @typedef {{ session: Session, at: number, replacedBy?: string }} LastReset
+ */
 /** @typedef {{ site: string, sessionId: string, at: number }} LastSiteChime */
 
 // ---------------------------------------------------------------------------
 // Lifecycle
 // ---------------------------------------------------------------------------
 
-chrome.runtime.onInstalled.addListener(() => void reconcile());
-chrome.runtime.onStartup.addListener(() => void reconcile());
+chrome.runtime.onInstalled.addListener(() => void reconcile().then(updateActionState));
+chrome.runtime.onStartup.addListener(() => void reconcile().then(updateActionState));
 
-// Clicking the toolbar icon opens the settings page.
-chrome.action.onClicked.addListener(() => void chrome.runtime.openOptionsPage());
+// The toolbar icon and the keyboard shortcut hide Meadow everywhere, or show
+// it again. Settings stay one right-click away (Chrome's "Options" item).
+chrome.action.onClicked.addListener(() => void toggleHidden());
+chrome.commands.onCommand.addListener((command) => {
+  if (command === TOGGLE_COMMAND) void toggleHidden();
+});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && STORAGE_KEYS.settings in changes) void updateActionState();
+});
 
 chrome.alarms.onAlarm.addListener((alarm) => void onAlarm(alarm.name));
 
@@ -92,6 +103,21 @@ async function handleMessage(message, sender) {
       }
       return { ok: true, sessionId: session?.id ?? null };
     }
+    case MSG.RESTART: {
+      // A fresh session of the same length, starting now.
+      const { session } = await loadState();
+      if (!session) return { ok: false, sessionId: null };
+      const next = createSession(
+        Date.now(),
+        session.endAt - session.startAt,
+        session.petalIntervalMs,
+      );
+      await startSession(next);
+      await chrome.storage.session.set({
+        [SESSION_STORAGE_KEYS.lastReset]: { session, at: Date.now(), replacedBy: next.id },
+      });
+      return { ok: true, sessionId: session.id };
+    }
     case MSG.UNDO_RESET:
       return { ok: await undoReset(message.sessionId) };
     case MSG.OPEN_OPTIONS:
@@ -115,8 +141,9 @@ async function clearSession() {
 }
 
 /**
- * Restore a session that was reset a moment ago (the "Undo" on the flower).
- * Only the exact session that was reset, and only briefly.
+ * Restore a session that was ended or restarted a moment ago (the "Undo" on
+ * the flower). Only the exact session, only briefly, and only if nothing else
+ * was started since (the restart's own new session is fine to replace).
  * @param {string} sessionId
  */
 async function undoReset(sessionId) {
@@ -125,8 +152,8 @@ async function undoReset(sessionId) {
   const last = /** @type {LastReset | undefined} */ (stored[key]);
   const { session: current } = await loadState();
   if (
-    current ||
     !last ||
+    (current && current.id !== last.replacedBy) ||
     !isValidSession(last.session) ||
     last.session.id !== sessionId ||
     Date.now() - last.at > UNDO_WINDOW_MS + 2000
@@ -134,8 +161,7 @@ async function undoReset(sessionId) {
     return false;
   }
   await chrome.storage.session.remove(key);
-  await saveSession(last.session);
-  await scheduleAlarms(last.session);
+  await startSession(last.session); // also drops the restarted session's alarms
   await reconcile();
   return true;
 }
@@ -174,6 +200,26 @@ function safeHostname(url) {
   } catch {
     return null;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Hiding everywhere
+// ---------------------------------------------------------------------------
+
+async function toggleHidden() {
+  const { settings } = await loadState();
+  await updateSettings({ hideEverywhere: !settings.hideEverywhere });
+}
+
+/** Show on the toolbar icon whether Meadow is hidden, and what a click does. */
+async function updateActionState() {
+  const { settings } = await loadState();
+  const hidden = settings.hideEverywhere;
+  await chrome.action.setBadgeText({ text: hidden ? 'off' : '' });
+  await chrome.action.setBadgeBackgroundColor({ color: '#6b4e8a' });
+  await chrome.action.setTitle({
+    title: hidden ? 'Meadow is hidden. Click to show it again.' : 'Hide Meadow on every page',
+  });
 }
 
 // ---------------------------------------------------------------------------

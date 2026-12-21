@@ -618,3 +618,40 @@
     animation: none !important;
   }
 }
+
+/* ---------------------------------------------------------------- hide row */
+
+.section.tight {
+  gap: 4px;
+}
+
+.hide-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hide-row .muted {
+  margin-right: 4px;
+}
+
+.chip-button {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.07);
+  font-weight: 600;
+  font-size: 13px;
+  transition: background 0.15s ease;
+}
+
+.chip-button:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
