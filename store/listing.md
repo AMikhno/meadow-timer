@@ -31,13 +31,14 @@ The manifest's `short_name` is **Meadow**.
 >
 > • Halfway through, violet and orchid bulbs appear.
 > • In the last five minutes, they slowly open into lilies: time to finish your thought.
-> • At the end you hear one soft chime and earn a gold coin.
+> • At the end you hear one soft chime, earn a gold coin, and a small note offers a five-minute break or another round.
+> • During a break the flowers close; when they open again, it's time to go on.
 > • If you keep going, a petal drifts down about once a minute. The petals on the grass show how long you've gone over. Nothing turns red, flashes or wilts.
 >
 > Designed with ADHD adults in mind, and for anyone who loses track of time. Everything moves slowly: no loops, no pulsing, nothing crossing the page.
 >
 > THE MENU FLOWER
-> Hover or click the lily to open a small panel with the time, the time left, 15 / 25 / 45 / 60-minute presets or your own length, and your coins for today and this week. Drag the lily anywhere; it remembers where you put it. One click on Restart starts the same length again.
+> One click on Start repeats your usual length. Hover or click the lily to open a small panel with the time, the time left, 15 / 25 / 45 / 60-minute presets or your own length, and your coins this week. Drag the lily anywhere; it remembers where you put it.
 >
 > HIDE IT WHEN YOU NEED TO
 > Click the Meadow toolbar icon, or press Alt+Shift+M, to hide Meadow on every page, for a meeting or screen share; click again to bring it back. Your session keeps running. You can also hide it on single sites, such as video calls.
@@ -46,7 +47,7 @@ The manifest's `short_name` is **Meadow**.
 > While a session is running, the flowers fold shut on sites like YouTube, Reddit or Instagram, with a short chime when you arrive. Edit the list in the settings.
 >
 > YOUR SETTINGS
-> Change the chime volume, manage the sites where Meadow stays hidden, and optionally show websites in dark colours.
+> Change the chime volume, turn on a desktop notification for when you are in another app, manage the sites where Meadow stays hidden, and optionally show websites in dark colours.
 >
 > PRIVATE BY DESIGN
 > Meadow has no account, no analytics and no servers. Your sessions, coins and settings stay on your device. Page addresses are only checked locally against your lists of sites.
@@ -59,12 +60,13 @@ The manifest's `short_name` is **Meadow**.
 
 ## Permission justifications
 
-| Permission                                                | Justification                                                                                                                                        |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `storage`                                                 | Saves the current session's start and end time, coins, settings and the social media list on the device.                                             |
-| `alarms`                                                  | Wakes the extension at the halfway, last-five-minutes and end moments of a session, to update the meadow and award the coin.                         |
-| `offscreen`                                               | Plays the soft end-of-session chime, generated with Web Audio, from an offscreen document so it is heard whichever tab is active.                    |
-| Host access: `http://*/*`, `https://*/*` (content script) | Draws the grass strip and menu flower along the bottom of every web page; the page's hostname is compared locally with the user's social media list. |
+| Permission                                                | Justification                                                                                                                                                                  |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `storage`                                                 | Saves the current session's start and end time, coins, settings and the social media list on the device.                                                                       |
+| `alarms`                                                  | Wakes the extension at the halfway, last-five-minutes and end moments of a session, to update the meadow and award the coin.                                                   |
+| `offscreen`                                               | Plays the soft end-of-session chime, generated with Web Audio, from an offscreen document so it is heard whichever tab is active.                                              |
+| `notifications` (optional)                                | Off by default and requested only when the user turns on “Show a desktop notification” in the settings: tells them a session or break has ended while another app is in front. |
+| Host access: `http://*/*`, `https://*/*` (content script) | Draws the grass strip and menu flower along the bottom of every web page; the page's hostname is compared locally with the user's social media list.                           |
 
 No `tabs`, `scripting`, `history`, `cookies` or `webRequest` permission is requested. There is no remote code.
 

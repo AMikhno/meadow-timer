@@ -1,6 +1,8 @@
 /**
  * The menu flower (bottom-right, draggable) and its panel. This is the only
- * part of the overlay that accepts clicks, and the only place numbers appear.
+ * part of the overlay that accepts clicks, and the only place a clock appears.
+ * When a session or break ends, a small note beside the flower says so and
+ * offers what to do next; it stays, without moving, until it is answered.
  */
 import {
   MAX_SESSION_MINUTES,
@@ -10,7 +12,8 @@ import {
   SECOND,
   UNDO_WINDOW_MS,
 } from '../../shared/constants.js';
-import { formatClock, formatDuration } from '../../shared/format.js';
+import { formatClock, formatDuration, formatMinutes, shortcutLabel } from '../../shared/format.js';
+import { isBreak } from '../../shared/session.js';
 import { clampMenuPosition, DEFAULT_MENU_POSITION, placePanel } from '../../shared/geometry.js';
 import { coinSvg, menuBloomSvg } from './artwork.js';
 import { el } from './dom.js';
@@ -22,8 +25,6 @@ const HOVER_CLOSE_MS = 380;
 const PILE_ROWS = Object.freeze([4, 3, 2, 1]);
 const MAX_CORNER_COINS = PILE_ROWS.reduce((a, b) => a + b, 0);
 const CORNER_COIN_PX = 18;
-const MAX_PANEL_COINS = 8;
-const PANEL_COIN_PX = 23;
 const WEEKDAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const KEY_NUDGE_PX = 16;
 
@@ -35,6 +36,7 @@ const KEY_NUDGE_PX = 16;
  * @property {number} coinsToday
  * @property {{ days: { count: number, isToday: boolean, isFuture: boolean }[], total: number }} week
  * @property {boolean} debug         Show the 2-minute test session.
+ * @property {import('../../shared/constants.js').SessionLength} lastLength  What one-click Start repeats.
  * @property {import('../../shared/geometry.js').MenuPosition | null} position
  */
 
@@ -43,6 +45,8 @@ const KEY_NUDGE_PX = 16;
  * @property {(minutes: number | 'debug') => void} start
  * @property {() => Promise<string | null>} reset    End the session. Resolves with the ended session's id.
  * @property {() => Promise<string | null>} restart  Start the same length again from now. Resolves with the replaced session's id.
+ * @property {() => Promise<string | null>} takeBreak  Rest after a finished session. Resolves with that session's id.
+ * @property {(sessionId: string) => void} dismissNote  Close the "time's up" note in every tab.
  * @property {(sessionId: string) => void} undoReset
  * @property {() => void} hideHere   Hide Meadow on this site (shown again from the settings).
  * @property {() => void} hideEverywhere  Hide Meadow on every page (shown again from the toolbar icon).
@@ -77,6 +81,8 @@ export class Menu {
     this.ui = createWidget();
     /** @type {ReturnType<typeof createPanel> | null} Built the first time it opens. */
     this.panelUi = null;
+    /** @type {{ note: HTMLElement, key: string } | null} The "time's up" note, while it shows. */
+    this.noteUi = null;
     parent.append(this.ui.widget);
     this.bindEvents();
   }
@@ -127,16 +133,25 @@ export class Menu {
     this.bindHover(p.panel);
 
     for (const button of p.presetButtons) {
-      button.addEventListener('click', () => this.actions.start(Number(button.dataset.minutes)));
+      button.addEventListener('click', (e) => this.start(Number(button.dataset.minutes), e));
     }
-    p.debugButton.addEventListener('click', () => this.actions.start('debug'));
-    p.startButton.addEventListener('click', () => this.startCustom());
+    p.debugButton.addEventListener('click', (e) => this.start('debug', e));
+    p.startButton.addEventListener('click', (e) => this.startCustom(e));
     p.customInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') this.startCustom();
+      if (e.key === 'Enter') this.startCustom(e);
     });
     p.customInput.addEventListener('input', () => p.customInput.removeAttribute('aria-invalid'));
-    p.restartButton.addEventListener('click', () => void this.withUndo(this.actions.restart));
-    p.resetButton.addEventListener('click', () => void this.withUndo(this.actions.reset));
+    for (const [button, action] of /** @type {const} */ ([
+      [p.breakButton, this.actions.takeBreak],
+      [p.restartButton, this.actions.restart],
+      [p.resetButton, this.actions.reset],
+    ])) {
+      button.addEventListener('click', (e) => {
+        this.closeFromPanel(e);
+        void this.withUndo(action);
+      });
+    }
+    p.hideToggle.addEventListener('click', () => this.showHideRow(Boolean(p.hideRow.hidden)));
     p.hideHereButton.addEventListener('click', () => {
       this.setOpen(false);
       this.actions.hideHere();
@@ -148,16 +163,40 @@ export class Menu {
     p.optionsLink.addEventListener('click', () => this.actions.openOptions());
 
     p.panel.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        this.setOpen(false);
-        this.ui.flowerButton.focus();
-      }
+      if (e.key === 'Escape') this.closeFromPanel(e);
     });
     // Keep pages' own keyboard shortcuts from firing while typing in the panel.
     for (const type of ['keydown', 'keyup', 'keypress']) {
       p.panel.addEventListener(type, (e) => e.stopPropagation());
     }
     return p;
+  }
+
+  /**
+   * Close the panel after a choice in it. Keyboard users get focus back on the
+   * flower; after a mouse click the page keeps it, so its arrow keys still scroll.
+   * @param {UIEvent} e
+   */
+  closeFromPanel(e) {
+    this.setOpen(false);
+    const byKeyboard = e instanceof KeyboardEvent || e.detail === 0;
+    if (!byKeyboard) return;
+    e.preventDefault(); // or the same Enter press would go on to click the flower
+    this.ui.flowerButton.focus({ preventScroll: true });
+  }
+
+  /** @param {import('../../shared/constants.js').SessionLength} length @param {UIEvent} e */
+  start(length, e) {
+    this.closeFromPanel(e);
+    this.actions.start(length);
+  }
+
+  /** @param {boolean} show */
+  showHideRow(show) {
+    if (!this.panelUi) return;
+    this.panelUi.hideRow.hidden = !show;
+    this.panelUi.hideToggle.setAttribute('aria-expanded', String(show));
+    this.positionPanel();
   }
 
   /**
@@ -198,9 +237,11 @@ export class Menu {
     clearInterval(this.clockTimer);
     if (open) {
       this.render(this.actions.model());
-      this.positionPanel();
+      this.showHideRow(false); // also positions the panel
       // The digital clock only ticks while the panel is open.
       this.clockTimer = setInterval(() => this.render(this.actions.model()), SECOND);
+    } else {
+      this.renderNote();
     }
   }
 
@@ -259,7 +300,7 @@ export class Menu {
     if (this.open) this.positionPanel();
   }
 
-  /** The label under the flower: Undo, else Restart the session, else open the menu to start one. */
+  /** The label under the flower: Undo, else start again, else start the usual length. */
   async onPill() {
     if (this.undo) {
       const { sessionId, timer } = this.undo;
@@ -269,7 +310,7 @@ export class Menu {
       return;
     }
     if (!this.model?.session) {
-      this.setOpen(true, { pinned: true }); // nothing running: show the menu to pick a length
+      if (this.model) this.actions.start(this.model.lastLength);
       return;
     }
     await this.withUndo(this.actions.restart);
@@ -293,21 +334,29 @@ export class Menu {
     this.renderPill();
   }
 
-  /** The label under the flower: Undo right after a change, Restart while a session runs, otherwise Start. */
+  /** The label under the flower names what one click does right now. */
   renderPill() {
+    if (!this.model) return;
+    const { view, lastLength } = this.model;
     const pill = this.ui.resetPill;
-    const idle = !this.undo && !this.model?.session;
+    const idle = !this.undo && view.phase === 'idle';
+    const running = ['growing', 'budding', 'blooming'].includes(view.phase);
     const [text, label] = this.undo
       ? ['Undo', 'Undo: bring the previous session back']
       : idle
-        ? ['Start', 'Start a session: open the menu']
-        : ['Restart', 'Restart: a new session of the same length, from now'];
+        ? lastLength === 'debug'
+          ? ['Start 2′', 'Start a 2-minute test session']
+          : [`Start ${lastLength}`, `Start a session of ${formatMinutes(lastLength * MINUTE)}`]
+        : running
+          ? ['Restart', 'Restart: a new session of the same length, from now']
+          : ['Go again', 'Go again: a new session, from now'];
     if (pill.textContent !== text) pill.textContent = text;
     pill.setAttribute('aria-label', label);
     pill.classList.toggle('start-cue', idle);
   }
 
-  startCustom() {
+  /** @param {UIEvent} e */
+  startCustom(e) {
     const input = this.ensurePanel().customInput;
     const minutes = Number(input.value);
     if (
@@ -320,7 +369,7 @@ export class Menu {
       return;
     }
     input.value = '';
-    this.actions.start(minutes);
+    this.start(minutes, e);
   }
 
   // -------------------------------------------------------------------------
@@ -339,6 +388,18 @@ export class Menu {
     });
     this.ui.widget.style.right = `${this.position.right}px`;
     this.ui.widget.style.bottom = `${this.position.bottom}px`;
+    if (this.noteUi) this.placeBox(this.noteUi.note);
+  }
+
+  /** Put an open box (panel or note) next to the flower. @param {HTMLElement} box */
+  placeBox(box) {
+    const { left, top } = placePanel(
+      this.ui.flowerButton.getBoundingClientRect(),
+      { width: box.offsetWidth, height: box.offsetHeight },
+      { width: window.innerWidth, height: window.innerHeight },
+    );
+    box.style.left = `${left}px`;
+    box.style.top = `${top}px`;
   }
 
   onResize() {
@@ -347,16 +408,7 @@ export class Menu {
   }
 
   positionPanel() {
-    if (!this.panelUi) return;
-    const el = this.panelUi.panel;
-    const anchor = this.ui.flowerButton.getBoundingClientRect();
-    const panel = { width: el.offsetWidth, height: el.offsetHeight };
-    const { left, top } = placePanel(anchor, panel, {
-      width: window.innerWidth,
-      height: window.innerHeight,
-    });
-    el.style.left = `${left}px`;
-    el.style.top = `${top}px`;
+    if (this.panelUi) this.placeBox(this.panelUi.panel);
   }
 
   // -------------------------------------------------------------------------
@@ -377,41 +429,38 @@ export class Menu {
     this.renderCoinPile(model.coinsToday);
     this.ui.widget.classList.toggle('has-session', Boolean(model.session));
     this.renderPill();
+    this.renderNote();
 
     if (!this.open || !this.panelUi) return;
     const p = this.panelUi;
 
     const { view, session } = model;
     p.nowValue.textContent = formatClock(new Date(model.now));
-    if (!session) {
-      p.leftLabel.textContent = 'No session';
-      p.leftValue.textContent = '—';
-      p.leftValue.className = 'big-number dim';
-    } else if (view.phase === 'complete') {
-      p.leftLabel.textContent = 'Past the end';
+    const over = view.phase === 'complete' || view.phase === 'rested';
+    const resting = isBreak(session);
+    p.leftBlock.hidden = !session;
+    if (over) {
+      p.leftLabel.textContent = resting ? 'Since the break' : 'Past the end';
       p.leftValue.textContent = `+${formatDuration(view.overrunMs)}`;
       p.leftValue.className = 'big-number lavender';
     } else {
-      p.leftLabel.textContent = 'Left in session';
+      p.leftLabel.textContent = resting ? 'Left in break' : 'Left in session';
       p.leftValue.textContent = formatDuration(view.remainingMs);
       p.leftValue.className = 'big-number gold';
     }
 
-    const activeMinutes = session ? Math.round((session.endAt - session.startAt) / MINUTE) : null;
+    // Only what applies now: lengths when a new session can start, actions when one exists.
+    p.startSection.hidden = Boolean(session) && !over && !resting;
+    p.actions.hidden = !session;
+    p.breakButton.hidden = view.phase !== 'complete';
+    p.restartButton.textContent = over || resting ? 'Go again' : 'Restart';
+    p.resetButton.textContent = over ? 'Finish' : resting ? 'End break' : 'End session';
     for (const button of p.presetButtons) {
-      button.classList.toggle('active', Number(button.dataset.minutes) === activeMinutes);
+      button.classList.toggle('active', Number(button.dataset.minutes) === model.lastLength);
     }
     p.debugButton.hidden = !model.debug;
     p.presets.classList.toggle('with-debug', model.debug);
-    p.resetButton.disabled = !session;
-    p.restartButton.disabled = !session;
 
-    if (model.coinsToday === 0) {
-      p.todayCoins.replaceChildren(el('span', { class: 'dim small' }, ['No coins yet']));
-    } else {
-      this.renderCoins(p.todayCoins, model.coinsToday, MAX_PANEL_COINS, PANEL_COIN_PX);
-    }
-    p.todayCoins.setAttribute('aria-label', `${model.coinsToday} coins today`);
     p.weekTotal.textContent = String(model.week.total);
     p.weekSummary.textContent = ` coins. ${model.week.days.map((d, i) => `${WEEKDAY_LABELS[i]} ${d.count}`).join(', ')}`;
     const max = Math.max(1, ...model.week.days.map((d) => d.count));
@@ -422,21 +471,26 @@ export class Menu {
       bar.classList.toggle('today', day.isToday);
     });
 
-    if (!previous || previous.session !== session) this.positionPanel();
+    if (previous?.view.phase !== view.phase) this.positionPanel();
   }
 
-  /**
-   * @param {HTMLElement} container
-   * @param {number} count
-   * @param {number} max
-   * @param {number} size
-   */
-  renderCoins(container, count, max, size) {
-    if (container.dataset.count === String(count)) return;
-    container.dataset.count = String(count);
-    container.replaceChildren();
-    for (let i = 0; i < Math.min(count, max); i++) container.append(makeCoin(size));
-    if (count > max) container.append(el('span', { class: 'coin-more' }, [`+${count - max}`]));
+  /** Show the note while a session or break is over and unanswered; the open panel replaces it. */
+  renderNote() {
+    const { session = null, view } = this.model ?? {};
+    const over = view?.phase === 'complete' || view?.phase === 'rested';
+    const waiting = session && over && !session.dismissed;
+    this.ui.widget.classList.toggle('finished', Boolean(waiting));
+    if (!waiting || this.open) {
+      this.noteUi?.note.remove();
+      this.noteUi = null;
+      return;
+    }
+    if (this.noteUi?.key === session.id) return;
+    this.noteUi?.note.remove();
+    const note = createNote(session, this.actions, (action) => void this.withUndo(action));
+    this.noteUi = { note, key: session.id };
+    this.parent.append(note);
+    this.placeBox(note);
   }
 
   /** Today's coins as a pile under the flower. @param {number} count */
@@ -506,23 +560,69 @@ function createWidget() {
     'aria-controls': 'meadow-panel',
   });
   flowerButton.innerHTML = menuBloomSvg(58);
-  const resetPill = el('button', { class: 'reset-pill', type: 'button' }, ['Reset']);
+  const resetPill = el('button', { class: 'reset-pill', type: 'button' }, ['Start']);
   const cornerCoins = el('div', { class: 'corner-coins', 'aria-hidden': 'true' });
   const widget = el('div', { class: 'menu' }, [flowerButton, resetPill, cornerCoins]);
   return { flowerButton, resetPill, cornerCoins, widget };
 }
 
+/**
+ * The note shown when a session or break is over.
+ * @param {import('../../shared/session.js').Session} session
+ * @param {MenuActions} actions
+ * @param {(action: () => Promise<string | null>) => void} withUndo
+ */
+function createNote(session, actions, withUndo) {
+  const button = (
+    /** @type {string} */ text,
+    /** @type {string} */ className,
+    /** @type {() => void} */ onClick,
+  ) => {
+    const node = el('button', { class: className, type: 'button' }, [text]);
+    node.addEventListener('click', onClick);
+    return node;
+  };
+  const goAgain = (/** @type {string} */ className) =>
+    button('Go again', className, () => withUndo(actions.restart));
+
+  const [title, text, buttons] = isBreak(session)
+    ? [
+        'Break’s over',
+        'The flowers are open again. Ready for another?',
+        [goAgain('start'), button('Finish', 'outline', () => withUndo(actions.reset))],
+      ]
+    : [
+        `${formatMinutes(session.endAt - session.startAt)} done`,
+        'You earned a coin. Rest a little?',
+        [button('Take a break', 'start', () => withUndo(actions.takeBreak)), goAgain('outline')],
+      ];
+  const close = button('×', 'note-close', () => actions.dismissNote(session.id));
+  close.setAttribute('aria-label', 'Close and keep working');
+  close.title = 'Keep working';
+  return el('div', { class: 'note', role: 'status' }, [
+    el('div', { class: 'note-title' }, [title]),
+    el('p', { class: 'note-text' }, [text]),
+    el('div', { class: 'actions' }, buttons),
+    close,
+  ]);
+}
+
 function createPanel() {
+  const optionsLink = el('button', { class: 'link', type: 'button' }, ['Settings']);
+  const hideToggle = el('button', { class: 'link', type: 'button', 'aria-expanded': 'false' }, [
+    'Hide',
+  ]);
   const header = el('div', { class: 'panel-header' });
   header.innerHTML = menuBloomSvg(34);
-  header.append(el('span', { class: 'brand' }, ['Meadow']));
+  header.append(el('span', { class: 'brand' }, ['Meadow']), hideToggle, optionsLink);
 
   const nowValue = el('span', { class: 'big-number' });
   const leftLabel = el('span', { class: 'label' });
   const leftValue = el('span', { class: 'big-number gold' });
+  const leftBlock = el('div', { class: 'time-block right' }, [leftLabel, leftValue]);
   const times = el('div', { class: 'times' }, [
     el('div', { class: 'time-block' }, [el('span', { class: 'label' }, ['Now']), nowValue]),
-    el('div', { class: 'time-block right' }, [leftLabel, leftValue]),
+    leftBlock,
   ]);
 
   const presetButtons = PRESET_MINUTES.map((m) =>
@@ -563,12 +663,19 @@ function createPanel() {
     startButton,
   ]);
 
+  const breakButton = el('button', { class: 'start', type: 'button' }, ['Take a break']);
   const restartButton = el(
     'button',
     { class: 'outline', type: 'button', title: 'A new session of the same length, from now' },
     ['Restart'],
   );
+  const startSection = el('div', { class: 'section' }, [
+    el('span', { class: 'eyebrow' }, ['Start a session']),
+    presets,
+    custom,
+  ]);
   const resetButton = el('button', { class: 'outline', type: 'button' }, ['End session']);
+  const actions = el('div', { class: 'actions' }, [breakButton, restartButton, resetButton]);
   const hideHereButton = el(
     'button',
     {
@@ -585,20 +692,21 @@ function createPanel() {
       class: 'chip-button',
       type: 'button',
       'aria-label': 'Hide Meadow everywhere',
-      title: 'Click the Meadow toolbar icon, or press Alt+Shift+M, to show it again',
     },
     ['Everywhere'],
   );
-  const hideRow = el('div', { class: 'hide-row' }, [
-    el('span', { class: 'muted' }, ['Hide']),
-    hideHereButton,
-    hideAllButton,
-  ]);
-  const hideHint = el('p', { class: 'hint' }, [
-    'Bring it back with the Meadow toolbar icon or Alt+Shift+M.',
+  // Opened by the "Hide" link, so the panel stays about the session.
+  const hideRow = el('div', { class: 'section tight', hidden: '' }, [
+    el('div', { class: 'hide-row' }, [
+      el('span', { class: 'muted' }, ['Hide on']),
+      hideHereButton,
+      hideAllButton,
+    ]),
+    el('p', { class: 'hint' }, [
+      `After “Everywhere”, bring it back with the Meadow toolbar icon or ${shortcutLabel()}.`,
+    ]),
   ]);
 
-  const todayCoins = el('span', { class: 'today-coins' });
   const weekTotal = el('span', { class: 'gold-strong' });
   const weekBars = WEEKDAY_LABELS.map(() => el('div', { class: 'bar' }));
   const weekChart = el(
@@ -610,14 +718,11 @@ function createPanel() {
   );
   const weekSummary = el('span', { class: 'visually-hidden' });
   const stats = el('div', { class: 'stats' }, [
-    el('div', { class: 'row' }, [el('span', { class: 'muted' }, ['Today']), todayCoins]),
     el('div', { class: 'row bottom' }, [
       el('span', { class: 'muted' }, ['This week · ', weekTotal, weekSummary]),
       weekChart,
     ]),
   ]);
-
-  const optionsLink = el('button', { class: 'link', type: 'button' }, ['Settings']);
 
   const panel = el(
     'div',
@@ -628,34 +733,27 @@ function createPanel() {
       'aria-label': 'Meadow timer',
       hidden: '',
     },
-    [
-      header,
-      times,
-      el('div', { class: 'section' }, [
-        el('span', { class: 'eyebrow' }, ['Start a session']),
-        presets,
-        custom,
-      ]),
-      el('div', { class: 'actions' }, [restartButton, resetButton]),
-      el('div', { class: 'section tight' }, [hideRow, hideHint]),
-      stats,
-      optionsLink,
-    ],
+    [header, hideRow, times, actions, startSection, stats],
   );
   return {
     nowValue,
+    leftBlock,
     leftLabel,
     leftValue,
+    startSection,
     presetButtons,
     debugButton,
     presets,
     customInput,
     startButton,
+    actions,
+    breakButton,
     restartButton,
     resetButton,
+    hideToggle,
+    hideRow,
     hideHereButton,
     hideAllButton,
-    todayCoins,
     weekTotal,
     weekBars,
     weekSummary,

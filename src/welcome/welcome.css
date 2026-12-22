@@ -1,0 +1,172 @@
+:root {
+  color-scheme: light;
+  --ink: #1e1e1c;
+  --muted: #5a5a55;
+  --violet: #6b4e8a;
+  --deep: #2b1745;
+  --gold: #e3b23c;
+  --line: #ddd9d0;
+  --serif: 'Fraunces', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --sans: 'Manrope', 'Avenir Next', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f3f1ec;
+  color: var(--ink);
+  font: 16px/1.5 var(--sans);
+}
+
+main {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 40px 24px 96px; /* clear of the real meadow at the bottom */
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+header {
+  text-align: center;
+}
+
+h1 {
+  margin: 8px 0 4px;
+  font: italic 400 38px/1.15 var(--serif);
+  color: var(--deep);
+}
+
+header p,
+.start p,
+.private {
+  margin: 0;
+  color: var(--muted);
+}
+
+figure {
+  margin: 0;
+}
+
+/* A small stand-in for a web page, with a meadow along its bottom edge. */
+.page {
+  position: relative;
+  height: 220px;
+  padding: 28px 32px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.line {
+  display: block;
+  height: 9px;
+  margin-bottom: 13px;
+  border-radius: 5px;
+  background: #edeae3;
+}
+
+.line.title {
+  width: 45%;
+  height: 16px;
+  background: #e0dcd2;
+}
+
+.line.short {
+  width: 70%;
+}
+
+#demo {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(0); /* the meadow is position: fixed; keep it in this box */
+}
+
+figcaption {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  min-height: 26px;
+  margin-top: 10px;
+  color: var(--muted);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+#replay {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--violet);
+  text-decoration: underline;
+}
+
+.start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+#start {
+  height: 52px;
+  padding: 0 28px;
+  border: none;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--deep);
+  font-weight: 700;
+  font-size: 17px;
+}
+
+#start:hover:enabled {
+  background: #edc256;
+}
+
+#start:disabled {
+  background: #e7e3da;
+  color: var(--muted);
+  cursor: default;
+}
+
+ul {
+  margin: 0;
+  padding: 24px 24px 24px 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+a {
+  color: var(--violet);
+}
+
+kbd {
+  font: 600 13px/1 var(--sans);
+  padding: 2px 5px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: #f3f1ec;
+}
+
+.private {
+  text-align: center;
+  font-size: 14px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}

@@ -6,7 +6,7 @@
 import { DEBUG_TICK_MS, MSG, STORAGE_KEYS, TICK_MS } from '../shared/constants.js';
 import { coinsOn, weekSummary } from '../shared/coins.js';
 import { sendToBackground } from '../shared/messages.js';
-import { isExpired, sessionView } from '../shared/session.js';
+import { isBreak, isExpired, sessionView } from '../shared/session.js';
 import { matchesSite, siteKey } from '../shared/sites.js';
 import {
   loadState,
@@ -59,6 +59,11 @@ async function main() {
   /** The running session, or null once it has expired (the background clears it soon after). */
   const activeSession = (now = Date.now()) =>
     state.session && !isExpired(state.session, now) ? state.session : null;
+  /** Social sites only matter during a session; a break is free time. */
+  const isFocusing = () => {
+    const session = activeSession();
+    return Boolean(session) && !isBreak(session);
+  };
 
   /** @returns {import('./overlay/menu.js').MenuModel} */
   const menuModel = () => {
@@ -71,6 +76,7 @@ async function main() {
       coinsToday: coinsOn(state.coins, new Date(now)),
       week: weekSummary(state.coins, new Date(now)),
       debug: state.settings.debug,
+      lastLength: state.lastLength,
       position: state.menuPosition,
     };
   };
@@ -83,6 +89,8 @@ async function main() {
       ),
     reset: async () => (await sendToBackground({ type: MSG.RESET }))?.sessionId ?? null,
     restart: async () => (await sendToBackground({ type: MSG.RESTART }))?.sessionId ?? null,
+    takeBreak: async () => (await sendToBackground({ type: MSG.TAKE_BREAK }))?.sessionId ?? null,
+    dismissNote: (sessionId) => void sendToBackground({ type: MSG.DISMISS_NOTE, sessionId }),
     undoReset: (sessionId) => void sendToBackground({ type: MSG.UNDO_RESET, sessionId }),
     hideHere: () => void saveHiddenSite(site, true),
     hideEverywhere: () => void updateSettings({ hideEverywhere: true }),
@@ -103,7 +111,7 @@ async function main() {
       overlay ??= new Overlay(actions);
       const model = menuModel();
       overlay.meadow.update(model.view, {
-        sessionId: model.session?.id ?? null,
+        sessionId: model.session?.meadowId ?? model.session?.id ?? null,
         folded,
         animate: animate && !fresh,
       });
@@ -133,12 +141,12 @@ async function main() {
 
   // --- Social media sites: fold flowers and ask for the short chime. ---
   const updateFold = () => {
-    const shouldFold = Boolean(activeSession()) && isListed();
+    const shouldFold = isFocusing() && isListed();
     if (shouldFold === folded) return;
     if (shouldFold) {
       // Let the flowers be seen open first, then fold them gently.
       setTimeout(() => {
-        folded = Boolean(activeSession()) && isListed();
+        folded = isFocusing() && isListed();
         render();
       }, FOLD_DELAY_MS);
     } else {
@@ -147,7 +155,7 @@ async function main() {
   };
   const announceArrival = () => {
     // No site chime while Meadow is hidden here: hiding means "leave me alone".
-    if (activeSession() && isListed() && !isHidden() && document.visibilityState === 'visible') {
+    if (isFocusing() && isListed() && !isHidden() && document.visibilityState === 'visible') {
       void sendToBackground({ type: MSG.SITE_ARRIVED, site });
     }
   };

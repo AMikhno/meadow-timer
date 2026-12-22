@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  createBreak,
   createSession,
   isExpired,
   isValidSession,
   sessionView,
   timeline,
 } from '../../src/shared/session.js';
-import { MINUTE, OVERRUN_LIMIT_MS } from '../../src/shared/constants.js';
+import { BREAK_OVERRUN_LIMIT_MS, MINUTE, OVERRUN_LIMIT_MS } from '../../src/shared/constants.js';
 
 const T0 = Date.UTC(2026, 11, 10, 9, 0);
 const make = (minutes, petal = MINUTE) => createSession(T0, minutes * MINUTE, petal, () => 'id-1');
@@ -93,5 +94,32 @@ describe('expiry', () => {
   });
   it('schedules the expiry in the timeline', () => {
     expect(timeline(s).expireAt).toBe(end + OVERRUN_LIMIT_MS);
+  });
+});
+
+describe('breaks', () => {
+  const rest = createBreak(make(25), T0, 5 * MINUTE, () => 'rest');
+
+  it('rests, blooms again at its end, and drops no petals', () => {
+    expect(isValidSession(rest)).toBe(true);
+    expect(rest.meadowId).toBe('id-1');
+    expect(sessionView(rest, T0)).toMatchObject({
+      phase: 'resting',
+      progress: 1, // the grass stays full-grown
+      bloomProgress: 0,
+    });
+    expect(sessionView(rest, T0 + 30 * MINUTE)).toMatchObject({ phase: 'rested', petalCount: 0 });
+  });
+
+  it('clears itself sooner than a session', () => {
+    expect(isExpired(rest, rest.endAt + BREAK_OVERRUN_LIMIT_MS - 1)).toBe(false);
+    expect(isExpired(rest, rest.endAt + BREAK_OVERRUN_LIMIT_MS)).toBe(true);
+    expect(isExpired(make(25), T0 + 25 * MINUTE + BREAK_OVERRUN_LIMIT_MS)).toBe(false);
+  });
+
+  it('rejects malformed break fields from storage', () => {
+    expect(isValidSession({ ...rest, kind: 'nap' })).toBe(false);
+    expect(isValidSession({ ...rest, meadowId: 5 })).toBe(false);
+    expect(isValidSession({ ...rest, dismissed: 'yes' })).toBe(false);
   });
 });

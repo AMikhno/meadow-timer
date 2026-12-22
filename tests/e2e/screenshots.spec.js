@@ -49,8 +49,8 @@ const SHOTS = [
     address: DOCS,
     session: [25, 34],
     step: 'Time’s up',
-    title: 'A soft chime, and a coin for finishing',
-    text: 'Keep going if you like: a petal drifts down about once a minute. Nothing turns red.',
+    title: 'A soft chime, a coin, and a gentle nudge to rest',
+    text: 'Take a five-minute break, go again, or keep working. Nothing turns red.',
   },
 ];
 
@@ -65,6 +65,7 @@ test('store screenshots', async ({ context, server, meadow }) => {
     await meadow.setSession(duration, elapsed);
     await page.goto(server.url(shot.page));
     await waitForOverlay(page);
+    await page.waitForTimeout(1600); // let the end note fade in
     const capture = await page.screenshot();
     await framedScreenshot(context, { ...shot, capture, path: `${DIR}/${shot.file}.png` });
   }
@@ -81,7 +82,7 @@ test('store screenshots', async ({ context, server, meadow }) => {
     address: NEWS,
     step: 'The lily menu',
     title: 'Numbers only when you ask for them',
-    text: 'Hover the lily for the time, presets, your own length, and the coins you earned this week.',
+    text: 'Hover the lily for the time, the time left, and the coins you earned this week.',
   });
 
   // Dark page colours (kept for reference; not used in the store listing).

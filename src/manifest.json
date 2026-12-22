@@ -42,6 +42,7 @@
     "open_in_tab": true
   },
   "permissions": ["storage", "alarms", "offscreen"],
+  "optional_permissions": ["notifications"],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
   }

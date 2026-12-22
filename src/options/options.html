@@ -17,6 +17,7 @@
           <p>
             A calm visual timer. Start a session from the flower in the corner of any page. The
             Meadow toolbar icon hides or shows it.
+            <a href="../welcome/welcome.html">How Meadow works</a>
           </p>
         </div>
       </header>
@@ -46,7 +47,7 @@
       </section>
 
       <section class="card" aria-labelledby="sound-title">
-        <h2 id="sound-title">Sound</h2>
+        <h2 id="sound-title">Sound and notifications</h2>
         <p class="lead">A soft mallet chime at the end of a session, generated in code.</p>
         <div class="field">
           <label for="volume">Volume</label>
@@ -61,6 +62,14 @@
           <button id="test-end" type="button" class="secondary">Play end chime</button>
           <button id="test-site" type="button" class="secondary">Play site chime</button>
         </div>
+        <label class="switch">
+          <input id="notify" type="checkbox" />
+          <span>
+            Show a desktop notification when a session or break ends, for when you are in another
+            app. Chrome asks for your permission first.
+          </span>
+        </label>
+        <p id="notify-error" class="error" role="alert" hidden></p>
       </section>
 
       <section class="card" aria-labelledby="hidden-title">
@@ -69,15 +78,14 @@
           <input id="hide-everywhere" type="checkbox" />
           <span>
             Hide Meadow on every page. Your session keeps running. Clicking the Meadow toolbar icon,
-            or pressing <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd>, does the same and shows it
-            again.
+            or pressing <kbd id="shortcut">Alt+Shift+M</kbd>, does the same and shows it again.
           </span>
         </label>
         <h3>Always hidden on these sites</h3>
         <p class="lead">
           For example video calls or editors where the bottom of the page matters. Hide a site from
-          the panel (Hide: “This site”) or add it here; remove it to show Meadow there again.
-          Subdomains count too.
+          the flower’s menu (Hide, then “This site”) or add it here; remove it to show Meadow there
+          again. Subdomains count too.
         </p>
         <ul id="hidden-list" class="chips" aria-live="polite"></ul>
         <p id="hidden-empty" class="empty">Meadow is shown on every site.</p>
