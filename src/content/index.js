@@ -6,9 +6,15 @@
 import { DEBUG_TICK_MS, MSG, STORAGE_KEYS, TICK_MS } from '../shared/constants.js';
 import { coinsOn, weekSummary } from '../shared/coins.js';
 import { sendToBackground } from '../shared/messages.js';
-import { isExpired, sessionView } from '../shared/session.js';
+import { isBreak, isExpired, sessionView } from '../shared/session.js';
 import { matchesSite, siteKey } from '../shared/sites.js';
-import { loadState, parseState, saveHiddenSite, saveMenuPosition } from '../shared/storage.js';
+import {
+  loadState,
+  parseState,
+  saveHiddenSite,
+  saveMenuPosition,
+  updateSettings,
+} from '../shared/storage.js';
 import { applyDarkMode, isPageDark } from './dark-mode.js';
 import { HOST_TAG, Overlay } from './overlay/overlay.js';
 
@@ -45,13 +51,19 @@ async function main() {
 
   const isListed = () => matchesSite(location.hostname, state.settings.socialSites);
   // Site lists match subdomains too, like the social media list.
-  const isHidden = () => matchesSite(location.hostname, Object.keys(state.hiddenSites));
+  const isHidden = () =>
+    state.settings.hideEverywhere || matchesSite(location.hostname, Object.keys(state.hiddenSites));
   const isDark = () =>
     state.settings.darkPages &&
     !matchesSite(location.hostname, Object.keys(state.originalColourSites));
   /** The running session, or null once it has expired (the background clears it soon after). */
   const activeSession = (now = Date.now()) =>
     state.session && !isExpired(state.session, now) ? state.session : null;
+  /** Social sites only matter during a session; a break is free time. */
+  const isFocusing = () => {
+    const session = activeSession();
+    return Boolean(session) && !isBreak(session);
+  };
 
   /** @returns {import('./overlay/menu.js').MenuModel} */
   const menuModel = () => {
@@ -64,6 +76,7 @@ async function main() {
       coinsToday: coinsOn(state.coins, new Date(now)),
       week: weekSummary(state.coins, new Date(now)),
       debug: state.settings.debug,
+      lastLength: state.lastLength,
       position: state.menuPosition,
     };
   };
@@ -75,8 +88,12 @@ async function main() {
         minutes === 'debug' ? { type: MSG.START, debug: true } : { type: MSG.START, minutes },
       ),
     reset: async () => (await sendToBackground({ type: MSG.RESET }))?.sessionId ?? null,
+    restart: async () => (await sendToBackground({ type: MSG.RESTART }))?.sessionId ?? null,
+    takeBreak: async () => (await sendToBackground({ type: MSG.TAKE_BREAK }))?.sessionId ?? null,
+    dismissNote: (sessionId) => void sendToBackground({ type: MSG.DISMISS_NOTE, sessionId }),
     undoReset: (sessionId) => void sendToBackground({ type: MSG.UNDO_RESET, sessionId }),
     hideHere: () => void saveHiddenSite(site, true),
+    hideEverywhere: () => void updateSettings({ hideEverywhere: true }),
     openOptions: () => void sendToBackground({ type: MSG.OPEN_OPTIONS }),
     move: (position) => void saveMenuPosition(position),
     model: menuModel,
@@ -94,7 +111,7 @@ async function main() {
       overlay ??= new Overlay(actions);
       const model = menuModel();
       overlay.meadow.update(model.view, {
-        sessionId: model.session?.id ?? null,
+        sessionId: model.session?.meadowId ?? model.session?.id ?? null,
         folded,
         animate: animate && !fresh,
       });
@@ -124,12 +141,12 @@ async function main() {
 
   // --- Social media sites: fold flowers and ask for the short chime. ---
   const updateFold = () => {
-    const shouldFold = Boolean(activeSession()) && isListed();
+    const shouldFold = isFocusing() && isListed();
     if (shouldFold === folded) return;
     if (shouldFold) {
       // Let the flowers be seen open first, then fold them gently.
       setTimeout(() => {
-        folded = Boolean(activeSession()) && isListed();
+        folded = isFocusing() && isListed();
         render();
       }, FOLD_DELAY_MS);
     } else {
@@ -137,7 +154,8 @@ async function main() {
     }
   };
   const announceArrival = () => {
-    if (activeSession() && isListed() && document.visibilityState === 'visible') {
+    // No site chime while Meadow is hidden here: hiding means "leave me alone".
+    if (isFocusing() && isListed() && !isHidden() && document.visibilityState === 'visible') {
       void sendToBackground({ type: MSG.SITE_ARRIVED, site });
     }
   };

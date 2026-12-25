@@ -46,6 +46,7 @@ const builds = [
   { entryPoints: { background: 'src/background/service-worker.js' }, format: 'esm' },
   { entryPoints: { content: 'src/content/index.js' }, format: 'iife' },
   { entryPoints: { 'offscreen/offscreen': 'src/offscreen/offscreen.js' }, format: 'esm' },
+  { entryPoints: { 'welcome/welcome': 'src/welcome/welcome.js' }, format: 'esm' },
   { entryPoints: { 'options/options': 'src/options/options.js' }, format: 'esm' },
 ].map((b) => ({ ...common, ...b, outdir: dist, absWorkingDir: root }));
 
@@ -55,7 +56,13 @@ async function copyStatic() {
   manifest.version = pkg.version; // package.json is the single source of the version
   await writeFile(path.join(dist, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   await cp(path.join(src, 'icons'), path.join(dist, 'icons'), { recursive: true });
-  for (const file of ['offscreen/offscreen.html', 'options/options.html', 'options/options.css']) {
+  for (const file of [
+    'offscreen/offscreen.html',
+    'options/options.html',
+    'options/options.css',
+    'welcome/welcome.html',
+    'welcome/welcome.css',
+  ]) {
     await mkdir(path.dirname(path.join(dist, file)), { recursive: true });
     await cp(path.join(src, file), path.join(dist, file));
   }

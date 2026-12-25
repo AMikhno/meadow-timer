@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Welcome to Meadow</title>
+    <link rel="icon" href="../icons/icon-32.png" />
+    <link rel="stylesheet" href="welcome.css" />
+    <script type="module" src="welcome.js"></script>
+    <!-- The real flower and meadow, exactly as on any website. -->
+    <script defer src="../content.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img src="../icons/icon-128.png" alt="" width="64" height="64" />
+        <h1>Welcome to Meadow</h1>
+        <p>See time pass from the corner of your eye. No countdown to watch.</p>
+      </header>
+
+      <figure>
+        <div class="page" aria-hidden="true">
+          <i class="line title"></i><i class="line"></i><i class="line"></i
+          ><i class="line short"></i>
+          <div id="demo"></div>
+        </div>
+        <figcaption>
+          <span id="caption" aria-live="polite">Grass grows along the bottom of every page.</span>
+          <button id="replay" type="button" hidden>Play again</button>
+        </figcaption>
+      </figure>
+
+      <div class="start">
+        <button id="start" type="button">Start my first session</button>
+        <p id="start-note" role="status">25 minutes. You can end it at any time.</p>
+      </div>
+
+      <ul>
+        <li>
+          <strong>The flower in the corner is your menu.</strong> Click it for the time left and
+          other lengths, or drag it somewhere else.
+        </li>
+        <li>
+          <strong>Tabs that are already open need a reload</strong> before the flower appears there.
+        </li>
+        <li>
+          <strong>Need it out of the way?</strong> Click the Meadow icon in Chrome’s toolbar, or
+          press <kbd id="shortcut">Alt+Shift+M</kbd>, to hide it and to bring it back. To keep the
+          icon in view, click the puzzle piece, then the pin next to Meadow.
+        </li>
+        <li>
+          <strong>Often in other apps?</strong> Turn on a desktop notification for the end in
+          <a href="../options/options.html">the settings</a>.
+        </li>
+      </ul>
+      <p class="private">Everything stays on this device. No account, nothing collected.</p>
+    </main>
+  </body>
+</html>

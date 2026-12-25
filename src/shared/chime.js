@@ -26,6 +26,14 @@ const PRESETS = Object.freeze({
     ],
     decay: 2.0,
   },
+  // End of a break: the same two notes the other way round.
+  break: {
+    strikes: [
+      { freq: 1318.5, at: 0, gain: 0.8 },
+      { freq: 1046.5, at: 0.24, gain: 0.9 },
+    ],
+    decay: 2.0,
+  },
   // Arriving on a listed site: one short, quieter strike.
   site: { strikes: [{ freq: 1174.7, at: 0, gain: 0.8 }], decay: 0.5 },
 });

@@ -211,8 +211,11 @@ export function flowerStage(view, stagger, folded) {
       return 'hidden';
     case 'budding':
       return 'bud';
+    case 'rested':
+      return 'open';
     case 'complete':
       return folded ? 'bud' : 'open';
+    case 'resting': // closed for the break, opening again as it ends
     case 'blooming': {
       if (folded) return 'bud';
       const t = view.bloomProgress;

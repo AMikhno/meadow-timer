@@ -9,12 +9,22 @@ export const MINUTE = 60 * SECOND;
 /** Preset session lengths offered as pills in the panel, in minutes. */
 export const PRESET_MINUTES = Object.freeze([15, 25, 45, 60]);
 
+/** Length offered by one-click Start until a session has been started. */
+export const DEFAULT_MINUTES = 25;
+
 /** Bounds for the custom minutes field. */
 export const MIN_SESSION_MINUTES = 1;
 export const MAX_SESSION_MINUTES = 240;
 
 /** Length of the fast-forward session offered when debug mode is on. */
 export const DEBUG_SESSION_MS = 2 * MINUTE;
+
+/** The rest offered after a session (shorter after a test session). */
+export const BREAK_MS = 5 * MINUTE;
+export const DEBUG_BREAK_MS = 30 * SECOND;
+
+/** "Break's over" waits this long for an answer, then the meadow clears itself. */
+export const BREAK_OVERRUN_LIMIT_MS = 60 * MINUTE;
 
 /** Flowers open over this window before the end (shorter for very short sessions). */
 export const BLOOM_WINDOW_MS = 5 * MINUTE;
@@ -63,6 +73,8 @@ export const DEFAULT_SOCIAL_SITES = Object.freeze([
  * @property {string[]} socialSites
  * @property {boolean} debug
  * @property {boolean} darkPages  Show every bright website in dark colours.
+ * @property {boolean} notify  Desktop notification at the end (needs Chrome's optional permission).
+ * @property {boolean} hideEverywhere  Meadow is hidden on every page (toolbar icon or shortcut).
  */
 
 /** @type {Readonly<Settings>} */
@@ -72,6 +84,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   socialSites: [...DEFAULT_SOCIAL_SITES],
   debug: false,
   darkPages: false,
+  notify: false,
+  hideEverywhere: false,
 });
 
 /** Keys in chrome.storage.local. */
@@ -79,6 +93,8 @@ export const STORAGE_KEYS = Object.freeze({
   session: 'session',
   settings: 'settings',
   coins: 'coins',
+  /** Length of the last session started, repeated by one-click Start. */
+  lastLength: 'lastLength',
   /** Sites kept in their original colours while dark page colours are on. */
   originalColourSites: 'originalColourSites',
   hiddenSites: 'hiddenSites',
@@ -95,11 +111,17 @@ export const SESSION_STORAGE_KEYS = Object.freeze({
 export const MSG = Object.freeze({
   START: 'session/start',
   RESET: 'session/reset',
+  RESTART: 'session/restart',
+  TAKE_BREAK: 'session/take-break',
+  DISMISS_NOTE: 'session/dismiss-note',
   UNDO_RESET: 'session/undo-reset',
   OPEN_OPTIONS: 'options/open',
   SITE_ARRIVED: 'site/arrived',
   PLAY_CHIME: 'offscreen/play-chime',
 });
+
+/** Keyboard command (manifest `commands`) that hides or shows Meadow everywhere. */
+export const TOGGLE_COMMAND = 'toggle-visibility';
 
 export const ALARMS = Object.freeze({
   HALFWAY: 'meadow/halfway',
@@ -108,4 +130,5 @@ export const ALARMS = Object.freeze({
   EXPIRE: 'meadow/expire',
 });
 
-/** @typedef {'end' | 'site'} ChimeKind */
+/** @typedef {'end' | 'break' | 'site'} ChimeKind */
+/** @typedef {number | 'debug'} SessionLength  Minutes, or the fast test session. */

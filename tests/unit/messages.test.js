@@ -7,6 +7,8 @@ describe('isBackgroundMessage', () => {
     { type: MSG.START, minutes: 25 },
     { type: MSG.START, debug: true },
     { type: MSG.RESET },
+    { type: MSG.TAKE_BREAK },
+    { type: MSG.DISMISS_NOTE, sessionId: 'abc' },
     { type: MSG.UNDO_RESET, sessionId: 'abc' },
     { type: MSG.OPEN_OPTIONS },
     { type: MSG.SITE_ARRIVED, site: 'youtube.com' },
@@ -20,6 +22,7 @@ describe('isBackgroundMessage', () => {
     { type: MSG.START, minutes: 241 },
     { type: MSG.START, minutes: 2.5 },
     { type: MSG.START, debug: 'true' },
+    { type: MSG.DISMISS_NOTE },
     { type: MSG.UNDO_RESET, sessionId: 5 },
     { type: MSG.SITE_ARRIVED, site: 'x'.repeat(300) },
   ])('rejects %j', (msg) => expect(isBackgroundMessage(msg)).toBe(false));

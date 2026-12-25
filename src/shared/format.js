@@ -30,3 +30,17 @@ export function formatDuration(ms) {
   const ss = String(s).padStart(2, '0');
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
+
+/**
+ * A session's length in words: "25 minutes", "1 minute".
+ * @param {number} ms
+ */
+export function formatMinutes(ms) {
+  const minutes = Math.max(1, Math.round(ms / 60_000));
+  return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+}
+
+/** The shortcut that hides or shows Meadow, as written on this keyboard. */
+export function shortcutLabel() {
+  return /Mac/.test(navigator.platform) ? 'Option+Shift+M' : 'Alt+Shift+M';
+}

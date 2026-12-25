@@ -4,6 +4,7 @@
  * stays correct across sleep, restarts and multiple windows.
  */
 import {
+  BREAK_OVERRUN_LIMIT_MS,
   BLOOM_WINDOW_MS,
   MAX_PETALS,
   MAX_SESSION_MINUTES,
@@ -17,15 +18,21 @@ import {
  * @property {number} startAt        Epoch ms.
  * @property {number} endAt          Epoch ms.
  * @property {number} petalIntervalMs One petal falls per interval after the end.
- * @property {boolean} completed     True once the coin for this session has been awarded.
+ * @property {boolean} completed     True once the end has been handled (coin awarded, chime played).
+ * @property {'break'} [kind]        Set for the rest after a session; it earns no coin.
+ * @property {string} [meadowId]     Keep the flower arrangement of this session (used by breaks).
+ * @property {boolean} [dismissed]   The "time's up" note was closed.
  */
 
-/** @typedef {'idle' | 'growing' | 'budding' | 'blooming' | 'complete'} Phase */
+/**
+ * 'resting' and 'rested' are the break and its end.
+ * @typedef {'idle' | 'growing' | 'budding' | 'blooming' | 'complete' | 'resting' | 'rested'} Phase
+ */
 
 /**
  * @typedef {object} SessionView
  * @property {Phase} phase
- * @property {number} progress       0..1 through the session (1 after the end).
+ * @property {number} progress       0..1 through the session (1 after the end and in breaks).
  * @property {number} bloomProgress  0..1 through the bloom window (1 after the end).
  * @property {number} remainingMs    Time left; 0 after the end.
  * @property {number} overrunMs      Time past the end; 0 before.
@@ -55,6 +62,29 @@ export function createSession(
 }
 
 /**
+ * The rest after a session: the same meadow, with its flowers closed until
+ * the break is nearly over.
+ * @param {Session} session  The finished session.
+ * @param {number} now
+ * @param {number} durationMs
+ * @param {() => string} [makeId]
+ * @returns {Session}
+ */
+export function createBreak(session, now, durationMs, makeId) {
+  return {
+    ...createSession(now, durationMs, session.petalIntervalMs, makeId),
+    kind: 'break',
+    meadowId: session.id,
+  };
+}
+
+/** @param {Session | null} session */
+export const isBreak = (session) => session?.kind === 'break';
+
+/** How long a session may run past its end. @param {Session} session */
+const overrunLimit = (session) => (isBreak(session) ? BREAK_OVERRUN_LIMIT_MS : OVERRUN_LIMIT_MS);
+
+/**
  * Key moments of a session. The bloom window is five minutes, or a third of
  * the session if that is shorter, so short sessions still show every stage.
  * @param {Session} session
@@ -66,7 +96,7 @@ export function timeline(session) {
     halfwayAt: session.startAt + duration / 2,
     bloomAt: session.endAt - bloomWindow,
     endAt: session.endAt,
-    expireAt: session.endAt + OVERRUN_LIMIT_MS,
+    expireAt: session.endAt + overrunLimit(session),
   };
 }
 
@@ -78,7 +108,7 @@ export function timeline(session) {
  * @param {number} now
  */
 export function isExpired(session, now) {
-  return Boolean(session) && now >= /** @type {Session} */ (session).endAt + OVERRUN_LIMIT_MS;
+  return session !== null && now >= session.endAt + overrunLimit(session);
 }
 
 /**
@@ -100,14 +130,18 @@ export function sessionView(session, now) {
   }
   const { halfwayAt, bloomAt, endAt } = timeline(session);
   const duration = endAt - session.startAt;
-  const progress = clamp01((now - session.startAt) / duration);
+  // A break keeps the full-grown meadow of the session before it.
+  const progress = isBreak(session) ? 1 : clamp01((now - session.startAt) / duration);
   const bloomProgress = clamp01((now - bloomAt) / (endAt - bloomAt));
   const overrunMs = Math.max(0, now - endAt);
-  const petalCount = Math.min(MAX_PETALS, Math.floor(overrunMs / session.petalIntervalMs));
+  const petalCount = isBreak(session)
+    ? 0
+    : Math.min(MAX_PETALS, Math.floor(overrunMs / session.petalIntervalMs));
 
   /** @type {Phase} */
   let phase = 'growing';
-  if (now >= endAt) phase = 'complete';
+  if (isBreak(session)) phase = now >= endAt ? 'rested' : 'resting';
+  else if (now >= endAt) phase = 'complete';
   else if (now >= bloomAt) phase = 'blooming';
   else if (now >= halfwayAt) phase = 'budding';
 
@@ -139,7 +173,10 @@ export function isValidSession(value) {
     s.petalIntervalMs >= 1000 &&
     s.endAt > s.startAt &&
     s.endAt - s.startAt <= MAX_SESSION_MINUTES * MINUTE &&
-    typeof s.completed === 'boolean'
+    typeof s.completed === 'boolean' &&
+    (s.kind === undefined || s.kind === 'break') &&
+    (s.meadowId === undefined || (typeof s.meadowId === 'string' && s.meadowId.length <= 64)) &&
+    (s.dismissed === undefined || typeof s.dismissed === 'boolean')
   );
 }
 

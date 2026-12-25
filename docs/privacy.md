@@ -1,6 +1,6 @@
 # Meadow privacy policy
 
-_Last updated: 14 December 2026_
+_Last updated: 22 December 2026_
 
 Meadow is a Chrome extension that shows the progress of a focus session as grass and flowers along the bottom of web pages.
 
@@ -12,9 +12,9 @@ Meadow is a Chrome extension that shows the progress of a focus session as grass
 
 Meadow saves the following in Chrome's extension storage (`chrome.storage.local`) on your computer:
 
-- the current session's start and end time;
+- the current session's or break's start and end time, and the length of your last session;
 - the number of coins you earned on each day of the last few weeks;
-- your settings: volume, mute, test mode, and your list of social media sites;
+- your settings: volume, mute, desktop notifications, test mode, and your list of social media sites;
 - whether dark page colours are on, the sites you keep in their original colours, and the sites where you hid Meadow (their hostnames, such as `example.com`);
 - where you placed the menu flower on screen.
 
@@ -33,6 +33,7 @@ Meadow makes no network requests. All code, artwork and sounds are bundled with 
 - **storage**: to save the data listed above on your device.
 - **alarms**: to update the meadow and award your coin at the right moments of a session.
 - **offscreen**: to play the end-of-session chime.
+- **notifications** (optional, asked for only if you turn it on in the settings): to show a desktop notification when a session or break ends. It is created on your device.
 - **Access to websites (http and https)**: to draw the meadow along the bottom of pages and check hostnames against your list, locally.
 
 ## Children

@@ -268,6 +268,16 @@
   background: #edc256;
 }
 
+/* A session or break has just ended: the flower opens wider in a still, warm glow. */
+.menu.finished .bloom {
+  transition:
+    transform 1.5s ease,
+    filter 1.5s ease;
+  transform: scale(1.16);
+  filter: drop-shadow(0 0 3px rgba(255, 214, 110, 0.95))
+    drop-shadow(0 0 10px rgba(227, 178, 60, 0.85));
+}
+
 /* Today's coins as a small pile, centred under the flower: rows of up to
    4, 3, 2 and 1 coins, bottom row first, each row resting on the one below. */
 .corner-coins {
@@ -338,13 +348,15 @@
   }
 }
 
-.panel button {
+.panel button,
+.note button {
   font: inherit;
   color: inherit;
   cursor: pointer;
 }
 
 .panel button:focus-visible,
+.note button:focus-visible,
 .panel input:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
@@ -360,6 +372,7 @@
   font-family: var(--serif);
   font-style: italic;
   font-size: 22px;
+  margin-right: auto; /* links go to the right */
 }
 
 .times {
@@ -401,14 +414,6 @@
 
 .lavender {
   color: #d9c6f5;
-}
-
-.dim {
-  color: rgba(201, 182, 228, 0.6);
-}
-
-.small {
-  font-size: 12px;
 }
 
 .section {
@@ -537,25 +542,8 @@
 
 .row {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  min-height: 18px;
-}
-
-.row.bottom {
   align-items: flex-end;
-}
-
-.today-coins {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.today-coins .coin-more {
-  color: var(--gold-soft);
-  text-shadow: none;
-  font-size: 12px;
 }
 
 .gold-strong {
@@ -591,7 +579,6 @@
 
 .link {
   all: unset;
-  align-self: flex-start;
   font-size: 13px;
   color: #d9c6f5;
   text-decoration: underline;
@@ -613,8 +600,115 @@
 @media (prefers-reduced-motion: reduce) {
   .meadow *,
   .panel,
+  .note,
   .menu * {
     transition-duration: 0.01s !important;
     animation: none !important;
   }
+}
+
+/* ---------------------------------------------------------------- hide row */
+
+.section.tight {
+  gap: 4px;
+}
+
+.hide-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hide-row .muted {
+  margin-right: 4px;
+}
+
+.chip-button {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.07);
+  font-weight: 600;
+  font-size: 13px;
+  transition: background 0.15s ease;
+}
+
+.chip-button:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- end note */
+
+.note {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 268px;
+  max-width: calc(100vw - 8px);
+  padding: 16px 18px 18px;
+  pointer-events: auto;
+  background: linear-gradient(160deg, #2b1745 0%, #40225f 55%, #573080 100%);
+  border: 1px solid rgba(214, 190, 255, 0.2);
+  border-radius: 20px;
+  box-shadow: 0 10px 26px rgba(43, 23, 69, 0.3);
+  color: var(--ink);
+  font: 500 14px/1.4 var(--sans);
+  text-align: left;
+  animation: note-in 1.5s ease; /* arrives slowly, then holds still */
+}
+
+@keyframes note-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.note-title {
+  font-family: var(--serif);
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--gold-soft);
+  padding-right: 24px;
+}
+
+.note-text {
+  margin: 4px 0 14px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.actions .start {
+  flex: 1;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.actions .outline {
+  color: inherit;
+  white-space: nowrap;
+}
+
+.note-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted) !important;
+  font-size: 18px !important;
+  line-height: 1;
+}
+
+.note-close:hover {
+  background: rgba(255, 255, 255, 0.1);
 }

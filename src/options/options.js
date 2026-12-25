@@ -5,6 +5,7 @@
  */
 import { DEFAULT_SOCIAL_SITES, STORAGE_KEYS } from '../shared/constants.js';
 import { playChime } from '../shared/chime.js';
+import { shortcutLabel } from '../shared/format.js';
 import { normalizeSite } from '../shared/sites.js';
 import {
   loadState,
@@ -24,11 +25,17 @@ const volume = /** @type {HTMLInputElement} */ ($('volume'));
 const volumeValue = $('volume-value');
 const muted = /** @type {HTMLInputElement} */ ($('muted'));
 const debug = /** @type {HTMLInputElement} */ ($('debug'));
+const notify = /** @type {HTMLInputElement} */ ($('notify'));
+const notifyError = $('notify-error');
 const darkPages = /** @type {HTMLInputElement} */ ($('dark-pages'));
+const hideEverywhere = /** @type {HTMLInputElement} */ ($('hide-everywhere'));
 const originalSection = $('original-section');
 const originalList = $('original-list');
 const hiddenList = $('hidden-list');
 const hiddenEmpty = $('hidden-empty');
+
+/** @type {{ permissions: chrome.runtime.ManifestPermission[] }} */
+const NOTIFICATIONS = { permissions: ['notifications'] };
 
 /** @type {AudioContext | null} */
 let audio = null;
@@ -43,8 +50,11 @@ async function render() {
   volumeValue.textContent = `${volume.value}%`;
   muted.checked = settings.muted;
   debug.checked = settings.debug;
+  // The permission can also be taken away in Chrome's own settings.
+  notify.checked = settings.notify && (await chrome.permissions.contains(NOTIFICATIONS));
 
   darkPages.checked = settings.darkPages;
+  hideEverywhere.checked = settings.hideEverywhere;
   originalSection.hidden = !settings.darkPages;
   originalList.replaceChildren(
     ...Object.keys(originalColourSites)
@@ -172,8 +182,20 @@ volume.addEventListener(
   () => void updateSettings({ volume: Number(volume.value) / 100 }),
 );
 muted.addEventListener('change', () => void updateSettings({ muted: muted.checked }));
+notify.addEventListener('change', async () => {
+  // Asked for only here, when wanted. Must be the first thing after the click.
+  const on = notify.checked && (await chrome.permissions.request(NOTIFICATIONS).catch(() => false));
+  notifyError.hidden = !notify.checked || on;
+  notifyError.textContent = 'Chrome didn’t allow notifications, so this stays off.';
+  notify.checked = on;
+  await updateSettings({ notify: on });
+});
 debug.addEventListener('change', () => void updateSettings({ debug: debug.checked }));
 darkPages.addEventListener('change', () => void updateSettings({ darkPages: darkPages.checked }));
+hideEverywhere.addEventListener(
+  'change',
+  () => void updateSettings({ hideEverywhere: hideEverywhere.checked }),
+);
 
 /** @param {import('../shared/constants.js').ChimeKind} kind */
 async function testChime(kind) {
@@ -191,6 +213,8 @@ $('clear').addEventListener('click', async () => {
   $('clear-done').hidden = false;
   await render();
 });
+
+$('shortcut').textContent = shortcutLabel();
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (

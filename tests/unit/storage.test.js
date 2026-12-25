@@ -22,6 +22,17 @@ describe('parseSettings', () => {
 });
 
 describe('parseState', () => {
+  it.each([
+    [undefined, false, 25],
+    [45, false, 45],
+    [0, false, 25],
+    ['45', false, 25],
+    ['debug', true, 'debug'],
+    ['debug', false, 25],
+  ])('reads last length %j (test mode %s) as %j', (lastLength, debug, expected) => {
+    expect(parseState({ lastLength, settings: { debug } }).lastLength).toBe(expected);
+  });
+
   it('survives garbage in storage', () => {
     const state = parseState({
       session: { id: 1 },

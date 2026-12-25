@@ -13,10 +13,16 @@
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "Meadow settings",
+    "default_title": "Hide Meadow",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png"
+    }
+  },
+  "commands": {
+    "toggle-visibility": {
+      "suggested_key": { "default": "Alt+Shift+M" },
+      "description": "Hide or show Meadow on every page"
     }
   },
   "background": {
@@ -36,6 +42,7 @@
     "open_in_tab": true
   },
   "permissions": ["storage", "alarms", "offscreen"],
+  "optional_permissions": ["notifications"],
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
   }
