@@ -1,6 +1,6 @@
 {
   "name": "meadow-timer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "A calm visual session timer for Chrome: grass grows along the bottom of every page as your session passes.",
   "license": "GPL-3.0-only",

@@ -73,16 +73,20 @@ export class Overlay {
     document.addEventListener('fullscreenchange', this.onFullscreen);
     document.addEventListener('pointerdown', this.onPointerDown, { capture: true, passive: true });
 
-    this.attach();
-    // Some single-page apps rebuild <html>'s children; put the host back if it is removed.
+    // Some web apps rebuild <html>'s children, or replace <html> itself, while
+    // starting up; put the host back if that removed it.
     this.observer = new MutationObserver(() => {
-      if (!this.host.isConnected) this.attach();
+      if (!this.host.isConnected && document.documentElement) this.attach();
     });
-    this.observer.observe(document.documentElement, { childList: true });
+    this.attach();
   }
 
+  /** Put the host on the page, and watch the page it is on now. */
   attach() {
     document.documentElement.append(this.host);
+    this.observer.disconnect();
+    this.observer.observe(document, { childList: true }); // <html> being replaced
+    this.observer.observe(document.documentElement, { childList: true });
     try {
       this.host.showPopover();
     } catch {

@@ -63,6 +63,37 @@ test.describe('overlay', () => {
     await expect(overlay(page, '.petal-fallen')).toHaveCount(2);
   });
 
+  const rewrites = {
+    'empties <html>': () =>
+      document.documentElement.replaceChildren(
+        document.createElement('head'),
+        document.createElement('body'),
+      ),
+    'replaces <html>': () => {
+      const html = document.createElement('html');
+      html.append(document.createElement('head'), document.createElement('body'));
+      document.replaceChild(html, document.documentElement);
+    },
+  };
+  for (const [name, rewrite] of Object.entries(rewrites)) {
+    test(`comes back when a web app ${name}`, async ({ context, server, meadow }) => {
+      await meadow.setSession(25, 14);
+      const page = await context.newPage();
+      await page.goto(server.url('light.html'));
+      await waitForOverlay(page);
+      // Twice: the replacement page is watched too.
+      for (let i = 0; i < 2; i++) {
+        await page.evaluate(rewrite);
+        await expect(overlay(page, '.menu-flower')).toBeVisible();
+      }
+      await expect(overlay(page, '.flower').first()).toHaveAttribute('data-stage', 'bud');
+      await overlay(page, '.menu-flower').click();
+      await expect(overlay(page, '.panel')).toBeVisible();
+      await page.mouse.click(100, 100); // clicks on the page still close it
+      await expect(overlay(page, '.panel')).toBeHidden();
+    });
+  }
+
   test('hides while something is fullscreen', async ({ context, server }) => {
     const page = await context.newPage();
     await page.goto(server.url('light.html'));
