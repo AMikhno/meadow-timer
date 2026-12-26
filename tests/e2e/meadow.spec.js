@@ -63,6 +63,41 @@ test.describe('overlay', () => {
     await expect(overlay(page, '.petal-fallen')).toHaveCount(2);
   });
 
+  test('adds nothing directly under <html>, where React apps would rebuild the page', async ({
+    context,
+    server,
+  }) => {
+    const page = await context.newPage();
+    await page.goto(server.url('light.html'));
+    await waitForOverlay(page);
+    const tags = await page.evaluate(() => ({
+      html: [...document.documentElement.children].map((node) => node.tagName),
+      lastInBody: document.body.lastElementChild?.tagName,
+    }));
+    expect(tags).toEqual({ html: ['HEAD', 'BODY'], lastInBody: 'MEADOW-TIMER-OVERLAY' });
+  });
+
+  test('does not fight a page that keeps removing it', async ({ context, server }) => {
+    const page = await context.newPage();
+    await page.goto(server.url('light.html'));
+    await waitForOverlay(page);
+    const comebacks = await page.evaluate(async () => {
+      let count = 0;
+      const remove = () => {
+        const host = document.querySelector('meadow-timer-overlay');
+        if (host) {
+          count++;
+          host.remove();
+        }
+      };
+      new MutationObserver(remove).observe(document.body, { childList: true });
+      remove();
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      return count;
+    });
+    expect(comebacks).toBeLessThanOrEqual(5);
+  });
+
   const rewrites = {
     'empties <html>': () =>
       document.documentElement.replaceChildren(

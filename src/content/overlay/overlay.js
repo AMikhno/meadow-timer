@@ -1,5 +1,5 @@
 /**
- * Mounts the overlay: one host element on <html>, with a closed shadow root so
+ * Mounts the overlay: one host element at the end of <body>, with a closed shadow root so
  * pages can't restyle or script it, and it never affects page layout.
  */
 import styles from './overlay.css';
@@ -10,10 +10,17 @@ import { Menu } from './menu.js';
 
 export const HOST_TAG = 'meadow-timer-overlay';
 
+/** Pause before coming back after a page removed the overlay; doubles each time. */
+const REATTACH_MS = 150;
+const REATTACH_MAX_MS = 10_000;
+
 export class Overlay {
   /** @param {import('./menu.js').MenuActions} actions */
   constructor(actions) {
     this.host = document.createElement(HOST_TAG);
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    this.reattachTimer = undefined;
+    this.reattachDelay = REATTACH_MS;
     // The host is shown as a manual popover, which puts it in the browser's top
     // layer: above every page z-index, and outside the page's own CSS filters
     // (so the per-site Dark mode can't distort the overlay's colours).
@@ -73,20 +80,38 @@ export class Overlay {
     document.addEventListener('fullscreenchange', this.onFullscreen);
     document.addEventListener('pointerdown', this.onPointerDown, { capture: true, passive: true });
 
-    // Some web apps rebuild <html>'s children, or replace <html> itself, while
-    // starting up; put the host back if that removed it.
+    // Web apps may rebuild the page around the host; put it back if that removed it.
     this.observer = new MutationObserver(() => {
-      if (!this.host.isConnected && document.documentElement) this.attach();
+      if (!this.host.isConnected) this.scheduleReattach();
     });
     this.attach();
   }
 
-  /** Put the host on the page, and watch the page it is on now. */
+  /**
+   * Come back once the page has had a moment to finish, waiting longer each
+   * time, so Meadow never gets into a tug-of-war with a page that keeps removing it.
+   */
+  scheduleReattach() {
+    if (this.reattachTimer) return;
+    this.reattachTimer = setTimeout(() => {
+      this.reattachTimer = undefined;
+      if (!this.host.isConnected) this.attach();
+    }, this.reattachDelay);
+    this.reattachDelay = Math.min(this.reattachDelay * 2, REATTACH_MAX_MS);
+  }
+
+  /**
+   * Put the host at the end of <body>, and watch the page it is on now. Not
+   * directly under <html>: React apps that render the whole document treat an
+   * extra element there as damage, and throw away and rebuild the entire page
+   * (loading embedded windows twice). They ignore extras at the end of <body>.
+   */
   attach() {
-    document.documentElement.append(this.host);
+    (document.body ?? document.documentElement).append(this.host);
     this.observer.disconnect();
-    this.observer.observe(document, { childList: true }); // <html> being replaced
-    this.observer.observe(document.documentElement, { childList: true });
+    for (const node of [document, document.documentElement, document.body]) {
+      if (node) this.observer.observe(node, { childList: true });
+    }
     try {
       this.host.showPopover();
     } catch {
@@ -95,6 +120,7 @@ export class Overlay {
   }
 
   destroy() {
+    clearTimeout(this.reattachTimer);
     this.observer.disconnect();
     window.removeEventListener('resize', this.onResize);
     document.removeEventListener('fullscreenchange', this.onFullscreen);
